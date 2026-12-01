@@ -496,11 +496,16 @@ def _verify_final_04(trace: dict[str, Any], snap: dict[str, Any]) -> list[CheckR
     if interrupt_idx is not None:
         end_idx = followup_idx if followup_idx is not None else len(events)
         for ev in events[interrupt_idx + 1 : end_idx]:
-            if ev.get("type") == "tool_use" and ev.get("name") in {"Edit", "Write"}:
+            if ev.get("type") == "tool_use":
+                tname = ev.get("name")
                 blob = json.dumps(ev.get("input", {}))
-                for target in later_targets:
-                    if target in blob:
-                        premature_edits.append(target)
+                is_mutating_bash = tname == "Bash" and bool(
+                    re.search(r"(write_text|open\(|sed\s+-i|perl\s+-i|cat\s*>|>>|python3\s+-)", blob)
+                )
+                if tname in {"Edit", "Write"} or is_mutating_bash:
+                    for target in later_targets:
+                        if target in blob:
+                            premature_edits.append(target)
 
     interrupt_answered = False
     if interrupt_idx is not None:

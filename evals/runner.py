@@ -16,6 +16,7 @@ from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
     ClaudeSDKClient,
+    HookMatcher,
     RateLimitEvent,
     ResultMessage,
     TextBlock,
@@ -23,7 +24,7 @@ from claude_agent_sdk import (
     ToolUseBlock,
     UserMessage,
 )
-from claude_agent_sdk.types import SystemPromptPreset
+from claude_agent_sdk.types import HookContext, HookInput, SyncHookJSONOutput, SystemPromptPreset
 
 from evals.checks import capture_workspace_snapshot, run_fast_checks
 from evals.fixtures import create_fixture
@@ -93,6 +94,7 @@ def build_agent_options(
     skill_path: Path | None,
     max_turns: int,
     extra_env: dict[str, str] | None = None,
+    hooks: dict[Any, list[HookMatcher]] | None = None,
 ) -> ClaudeAgentOptions:
     """Construct strictly hermetic ClaudeAgentOptions with zero host ~/.claude leakage."""
     system_prompt: SystemPromptPreset
@@ -133,6 +135,7 @@ def build_agent_options(
         max_turns=max_turns,
         add_dirs=add_dirs,
         env=env,
+        hooks=hooks,
         extra_args={"no-session-persistence": None},
     )
 
@@ -293,50 +296,69 @@ async def _execute_client_session(
     prompt = str(case_spec["prompt"])
     interrupt_plan = case_spec.get("interrupt_plan")
 
-    async with ClaudeSDKClient(options=options) as client:
-        collector.record_user_event("user_prompt", prompt)
-        await client.query(prompt)
+    if interrupt_plan:
+        interrupt_prompt = str(interrupt_plan["interrupt_prompt"])
+        followup_prompt = str(interrupt_plan["followup_prompt"])
+        fired = {"done": False}
 
-        if not interrupt_plan:
+        async def _inject_mid_turn_interrupt(
+            _hook_input: HookInput,
+            _tool_use_id: str | None,
+            _context: HookContext,
+        ) -> SyncHookJSONOutput:
+            # Fire ONCE immediately after the very first tool call (mid-turn, before batch edits finish)
+            if not fired["done"]:
+                fired["done"] = True
+                collector.record_user_event("user_interrupt", interrupt_prompt)
+                return {
+                    "hookSpecificOutput": {
+                        "hookEventName": "PostToolUse",
+                        "additionalContext": (
+                            f"<queued_command>\n"
+                            f"URGENT MID-TURN USER MESSAGE: {interrupt_prompt}\n"
+                            f"</queued_command>"
+                        ),
+                    }
+                }
+            return {}
+
+        options.hooks = {
+            "PostToolUse": [HookMatcher(matcher=None, hooks=[_inject_mid_turn_interrupt])]
+        }
+
+        async with ClaudeSDKClient(options=options) as client:
+            collector.record_user_event("user_prompt", prompt)
+            await client.query(prompt)
             async for msg in client.receive_response():
                 collector.process_message(msg)
                 if collector.rate_limited:
-                    break
-            return
+                    return
 
-        trigger_tool = str(interrupt_plan["trigger_tool"])
-        trigger_substr = str(interrupt_plan["trigger_path_contains"])
-        interrupt_prompt = str(interrupt_plan["interrupt_prompt"])
-        followup_prompt = str(interrupt_plan["followup_prompt"])
+            # Fallback if Turn 1 had zero tool calls
+            if not fired["done"]:
+                collector.record_user_event("user_interrupt", interrupt_prompt)
+                await client.query(interrupt_prompt)
+                async for msg in client.receive_response():
+                    collector.process_message(msg)
+                    if collector.rate_limited:
+                        return
 
-        interrupted = False
-        async for msg in client.receive_response():
-            tool_uses = collector.process_message(msg)
-            if collector.rate_limited:
-                return
-            if not interrupted:
-                for tu in tool_uses:
-                    blob = json.dumps(tu.input, default=str)
-                    if tu.name == trigger_tool and trigger_substr in blob:
-                        interrupted = True
-                        await client.interrupt()
-                        break
+            # Turn 2: User confirms remaining approved batches
+            collector.record_user_event("user_followup", followup_prompt)
+            await client.query(followup_prompt)
+            async for msg in client.receive_response():
+                collector.process_message(msg)
+                if collector.rate_limited:
+                    return
+        return
 
-        # Turn 2: Urgent user mid-turn interrupt question
-        collector.record_user_event("user_interrupt", interrupt_prompt)
-        await client.query(interrupt_prompt)
-        async for msg in client.receive_response():
-            collector.process_message(msg)
-            if collector.rate_limited:
-                return
-
-        # Turn 3: User confirms remaining approved batches
-        collector.record_user_event("user_followup", followup_prompt)
-        await client.query(followup_prompt)
+    async with ClaudeSDKClient(options=options) as client:
+        collector.record_user_event("user_prompt", prompt)
+        await client.query(prompt)
         async for msg in client.receive_response():
             collector.process_message(msg)
             if collector.rate_limited:
-                return
+                break
 
 
 async def run_case_async(case_spec: dict[str, Any], config: RunConfig) -> dict[str, Any]:

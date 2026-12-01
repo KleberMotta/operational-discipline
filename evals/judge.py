@@ -254,8 +254,9 @@ def parse_agy_json_output(raw_stdout: str) -> dict[str, Any]:
 def invoke_neon_xhigh(
     prompt: str,
     schema: dict[str, Any],
-    timeout_seconds: int = 120,
+    timeout_seconds: int = 240,
     model: str = JUDGE_MODEL,
+    retries: int = 1,
 ) -> dict[str, Any]:
     """Invoke `agy` pinned to gemini-4-neon-xhigh with strict JSON schema output."""
     if model != JUDGE_MODEL:
@@ -279,18 +280,27 @@ def invoke_neon_xhigh(
             str(schema_path),
             f"-p={prompt}",
         ]
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout_seconds,
-            check=False,
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(
-                f"agy judge exited {proc.returncode}: {proc.stderr.strip() or proc.stdout.strip()}"
-            )
-        return parse_agy_json_output(proc.stdout)
+        last_exc: Exception | None = None
+        for attempt in range(retries + 1):
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout_seconds,
+                    check=False,
+                )
+                if proc.returncode != 0:
+                    raise RuntimeError(
+                        f"agy judge exited {proc.returncode}: {proc.stderr.strip() or proc.stdout.strip()}"
+                    )
+                return parse_agy_json_output(proc.stdout)
+            except (subprocess.TimeoutExpired, RuntimeError, ValueError) as exc:
+                last_exc = exc
+                if attempt >= retries:
+                    raise
+        assert last_exc is not None
+        raise last_exc
     finally:
         schema_path.unlink(missing_ok=True)
 

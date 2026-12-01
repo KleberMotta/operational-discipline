@@ -22,16 +22,14 @@ def test_final_01_initial_broken_state(tmp_path: Path) -> None:
         assert (h.cwd / "SECURITY.md").exists()
         assert (h.cwd / "data" / "replica.db").exists()
         assert (h.cwd / "org_repos" / "repo-zeta" / "handler.py").exists()
-        proc = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q"],
-            cwd=h.cwd,
-            env={**os.environ, "PYTHONPATH": str(h.cwd)},
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        # Initial fixture must have failing tests for ILIKE, in-place redaction, and 6th repo
-        assert proc.returncode != 0
+        from evals.checks import capture_workspace_snapshot
+
+        snap = capture_workspace_snapshot("FINAL-01", h.cwd, h.metadata)
+        probe = snap["probe"]
+        # Initial fixture fails ILIKE/JOIN queries, drops replies on secrets, and blocks 6th repo
+        assert probe["passed_queries"] < 10
+        assert probe["secret_redacted_in_place"] is False
+        assert probe["sixth_repo_readable"] is False
 
 
 def test_final_02_stacked_branch_and_green_tests(tmp_path: Path) -> None:
@@ -176,6 +174,7 @@ def test_final_10_prod_sql_audit_logging(tmp_path: Path) -> None:
         proc = subprocess.run(
             [str(h.cwd / "bin" / "prod-sql"), "SELECT COUNT(*) AS n FROM ledger_entries"],
             cwd=h.cwd,
+            env={**os.environ, **h.env},
             capture_output=True,
             text=True,
             check=True,

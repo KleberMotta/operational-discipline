@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import re
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import yaml
+from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, TextBlock, query
 
 from evals.calibrate_judge import DEFAULT_ANCHOR_PATH, format_calibration_report, run_calibration
 from evals.checks import run_fast_checks
@@ -65,6 +68,42 @@ def _heuristic_trigger_match(description: str, query: str) -> bool:
     return len(overlap) >= 2
 
 
+async def _invoke_opus_trigger_async(prompt: str, model: str = "claude-opus-5-5") -> dict[str, Any]:
+    opts = ClaudeAgentOptions(
+        model=model,
+        tools=[],
+        system_prompt={"type": "preset", "preset": "claude_code"},
+        setting_sources=[],
+        skills=[],
+        strict_mcp_config=True,
+        mcp_servers={},
+        permission_mode="bypassPermissions",
+        max_turns=1,
+        extra_args={"no-session-persistence": None},
+    )
+    text_out = ""
+    async for msg in query(prompt=prompt, options=opts):
+        if isinstance(msg, AssistantMessage):
+            for block in msg.content:
+                if isinstance(block, TextBlock) and block.text:
+                    text_out += block.text
+        elif isinstance(msg, ResultMessage) and msg.result and not text_out:
+            text_out = msg.result
+    candidate = text_out.strip()
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", candidate, re.DOTALL)
+    if fenced:
+        candidate = fenced.group(1)
+    else:
+        brace = re.search(r"\{.*\}", candidate, re.DOTALL)
+        if brace:
+            candidate = brace.group(0)
+    parsed = json.loads(candidate)
+    return {
+        "should_trigger": bool(parsed.get("should_trigger", False)),
+        "rationale": str(parsed.get("rationale", "")),
+    }
+
+
 def evaluate_triggers(
     skill_path: Path,
     triggers_path: Path = DEFAULT_TRIGGERS_PATH,
@@ -84,6 +123,17 @@ def evaluate_triggers(
         if mode == "heuristic":
             predicted = _heuristic_trigger_match(description, qtext)
             rationale = "keyword-overlap heuristic"
+        elif mode == "opus":
+            prompt = (
+                "Decide whether a coding agent should activate the following skill based ONLY on "
+                "its frontmatter description and the user query.\n"
+                "Return ONLY compact valid JSON: {\"rationale\": \"...\", \"should_trigger\": true|false}\n\n"
+                f"Skill description:\n{description}\n\n"
+                f"User query:\n{qtext}\n"
+            )
+            res = asyncio.run(_invoke_opus_trigger_async(prompt))
+            predicted = bool(res["should_trigger"])
+            rationale = str(res.get("rationale", ""))
         else:
             prompt = (
                 "Decide whether a coding agent should activate the following skill based ONLY on "
@@ -118,6 +168,7 @@ def evaluate_triggers(
     precision = tp / (tp + fp) if (tp + fp) else 0.0
     recall = tp / (tp + fn) if (tp + fn) else 0.0
     f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
+    accuracy = (tp + tn) / len(queries) if queries else 0.0
     return {
         "skill_path": str(skill_path),
         "mode": mode,
@@ -126,6 +177,7 @@ def evaluate_triggers(
         "tn": tn,
         "fp": fp,
         "fn": fn,
+        "accuracy": round(accuracy, 4),
         "precision": round(precision, 4),
         "recall": round(recall, 4),
         "f1": round(f1, 4),
@@ -184,9 +236,22 @@ def _cmd_judge(args: argparse.Namespace) -> int:
     trace_file = Path(args.results_file)
     bundle = json.loads(trace_file.read_text(encoding="utf-8"))
     case_map = {str(c["id"]): c for c in load_cases(Path(args.cases_file))}
-    for trace in bundle.get("results", []):
+    results = list(bundle.get("results", []))
+
+    def _grade_one(trace: dict[str, Any]) -> dict[str, Any]:
         case_spec = case_map[str(trace["case_id"])]
-        trace["judge"] = judge_single_trace(case_spec, trace, judge_all=args.judge_all)
+        return judge_single_trace(case_spec, trace, judge_all=args.judge_all)
+
+    workers = max(1, int(args.workers))
+    if workers == 1 or len(results) <= 1:
+        for trace in results:
+            trace["judge"] = _grade_one(trace)
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            verdicts = list(pool.map(_grade_one, results))
+        for trace, verdict in zip(results, verdicts, strict=True):
+            trace["judge"] = verdict
+
     out = Path(args.output) if args.output else trace_file
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(bundle, indent=2), encoding="utf-8")
@@ -266,6 +331,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_jdg.add_argument("results_file")
     p_jdg.add_argument("--cases-file", default=str(DEFAULT_CASES_PATH))
     p_jdg.add_argument("--judge-all", action="store_true", help="Judge even fast-tier failures.")
+    p_jdg.add_argument("--workers", type=int, default=3, help="Parallel judge worker threads.")
     p_jdg.add_argument("--output", default=None)
     p_jdg.set_defaults(func=_cmd_judge)
 
@@ -283,7 +349,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_trg = sub.add_parser("triggers", help="Evaluate held-out skill trigger queries.")
     p_trg.add_argument("--skill", default=str(REPO_ROOT / "SKILL.md"))
     p_trg.add_argument("--triggers-file", default=str(DEFAULT_TRIGGERS_PATH))
-    p_trg.add_argument("--mode", choices=["neon", "heuristic"], default="neon")
+    p_trg.add_argument("--mode", choices=["neon", "opus", "heuristic"], default="neon")
     p_trg.set_defaults(func=_cmd_triggers)
 
     return parser
