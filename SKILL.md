@@ -1,129 +1,153 @@
 ---
 name: operational-discipline
 description: >-
-  Evidence-based operational discipline for coding, systems, and multi-agent
-  workflows, preventing real audited failure modes across diagnosis, planning,
-  cross-artifact consistency, execution, parallel subagent delegation, security
-  boundaries, code/UI review, metric math, and honest reporting. Use before
-  planning multi-step engineering work, debugging code or environments,
-  applying infrastructure or config changes, orchestrating subagents, reviewing
-  code or UI deliverables, counting tokens or metrics, reading agent
-  transcripts, handling permission or classifier blocks, running headless
-  sessions, or preparing data for any audit or independent review. Also trigger
-  whenever the user reports a recurring bug, slowness, regression, verbose
-  "AI slop", silent breakage, or questions a diagnosis, number, or scope call.
+  Evidence-based operational discipline for coding, systems, infrastructure,
+  and multi-agent workflows. Prevents audited failure modes including synthetic
+  review spirals, threat-model inversion (real secrets vs. operational PII),
+  bespoke open-grammar taint compilers, premature multi-repo or local-ML bloat,
+  cost/model-tier ceiling overrides, mid-turn user interrupt deferral,
+  unsolicited between-batch pauses, dispatched-worker lifecycle drops, stale
+  prior/doc overrides, anti-diary README pollution, reference/language drift,
+  and transcript-math inflation. Use before planning multi-step engineering
+  work, debugging code or APIs, reviewing PRs or security boundaries, routing
+  evals or subagents, editing UI or documentation, auditing agent transcripts,
+  or whenever the user pushes back on slowness, loops, or scope.
 ---
 
 # Operational Discipline for Engineering Agents
 
-These rules come from audited real-world failures in long-running engineering, infrastructure, and multi-agent sessions: violating your own invariants two files away, claiming "zero findings" on excluded files, inventing arbitrary limits or speculative ToS vetoes, burning budget on heavy meta-machinery before shipping core value, approving verbose UI or buggy security boundaries via happy-path checklists, miscounting cumulative metrics, and curating evidence for your own audit.
-
-Consult the bundled references as needed:
-- [references/failure-catalog.md](references/failure-catalog.md) — full taxonomy of audited failure modes (symptom, root cause, and concrete prevention).
-- [references/transcript-auditing.md](references/transcript-auditing.md) — safe reading of JSONL agent transcripts, UTF-8 hygiene, fork deduplication, and cumulative vs. incremental counters.
+Consult bundled references when deep detail is needed:
+- [references/failure-catalog.md](references/failure-catalog.md) — 35 anonymized audited failure patterns (symptom, root cause, prevention).
+- [references/transcript-auditing.md](references/transcript-auditing.md) — UTF-8 JSONL parsing, `message.id` chunk + `uuid` fork dedup, envelope stripping, and counter math.
 
 ---
 
-## 1. Cross-Artifact Invariant Integrity
+## 1. Hard Operational Circuit Breakers
 
-Agents often enforce a safety or correctness invariant in one document and quietly violate it in a sibling script or command.
+- **Mid-turn user interrupt precedence:**
+  - **WHEN** a user message or queued interrupt (`queued_command`) arrives mid-pipeline
+  - **NEVER** finish pending batch edits, tests, or tool queues first and answer at the end.
+  - **INSTEAD** pause mutations immediately, inspect and answer the user's question directly, and resume only after alignment.
 
-- **Propagate invariants everywhere they apply:** whenever you declare a rule about staging paths (e.g., never stage root-installed scripts in a shared `/tmp`), frozen source trees, file permissions (e.g., `0700`/`0600` isolation across `rsync`/`git clone`), or required environment variables, audit every script, wrapper, and command touching that surface before proposing or running it.
-- **Never mutate a frozen source:** if a source directory or repository is frozen for backup/migration integrity, perform preparatory commits or transforms in a temporary clone outside the frozen tree instead of touching the origin.
-- **Only ask go/no-go on executable steps:** before requesting approval to run an operational step, verify that the exact script or command exists and actually handles every item claimed (for instance, do not treat a script that only *lists* restricted items as the transfer mechanism).
+- **2-round synthetic review or patch circuit breaker:**
+  - **WHEN** `>= 2` review or fix rounds keep raising synthetic edge cases on the same parser, guardrail, or document
+  - **NEVER** start Round 3+ patching regex/state machines, re-spinning fresh cold reviewers, or pushing intermediate patches.
+  - **INSTEAD** STOP editing, do NOT `git push`, diagnose the flawed architectural premise (open-grammar parser or inflated threat model), and present concrete simplification options to the user.
 
----
+- **Baseline and existing-platform first:**
+  - **WHEN** asked for a UI control, bugfix, embedding, or workflow upgrade
+  - **NEVER** propose multi-repo refactors, vendor local ML weights (`onnxruntime`/local LM), or scaffold multi-agent graphs up front.
+  - **INSTEAD** inspect existing platform/gateway endpoints first (`GET /v1/models`, local route configs) and prove a 1-card or single-loop baseline fails a measured target.
 
-## 2. Verify Before Asserting — Including Exclusions
+- **Immutable negative constraints and cost/model ceilings:**
+  - **WHEN** the user sets negative constraints or model/cost caps (banned packages/CVEs, Haiku/Sonnet-only ceilings, `Ready for dev`-only filters, read-only directories)
+  - **NEVER** override them "for quality" or drop them across compactions.
+  - **INSTEAD** pin them verbatim at the top of your plan and every subagent brief.
 
-Plausible guesses and memory-based summaries create silent blind spots that look like rigor.
-
-- **Read before inferring:** inspect source code, active configs, full timestamps, and local hardware before inferring flag semantics, diagnosing root causes, estimating timelines, or discouraging local options. Ask the user instead of assuming physical environment or preferences.
-- **Rule out your own side effects first:** before blaming the user, hardware, or another tool, list processes, background servers, watchers, telemetry tools, and subagents you spawned.
-- **Inspect the full timeline with matching precision:** do not stop at the first plausible correlation or judge a high-precision artifact with low-precision evidence. Attack root causes instead of applying cosmetic workarounds or abandoning the target platform.
-- **Check exclusions before claiming zero:** never report "0 findings" without verifying which files or pathspecs were excluded from the scan. An excluded file is *unverified*, not *clean*.
-- **Verify summaries against live plans and code:** never summarize from memory what a downstream script or plan will do; inspect the actual plan table or code path before stating it.
-
----
-
-## 3. Proportional Scope, Zero Invented Friction, and Narrow Fixes
-
-Unrequested guardrails, speculative policy panics, and premature meta-engineering drain user quota and stall real delivery.
-
-- **Ship core value before meta-machinery:** validate direction with a cheap prototype and get the core working system running before building heavy governance layers, elaborate harnesses, or large documentation trees.
-- **Never invent constraints:** do not fabricate timeouts, idle waits, tool-call budgets, turn caps, or extra security pre-conditions the user did not request — and never present your own restriction as the user's rule. If a real technical limit exists, state it and its exact source.
-- **Respect existing approvals and risk decisions:** steps already inside an approved plan do not need re-approval. If a risk or ToS concern has no hard technical block, state it once concisely; if the user accepts it, do not repeat warnings or convert speculation without an official clause into an operational veto.
-- **No circular blocks or self-blocking:** never block delivery demanding an artifact inside a directory the user marked read-only; never leave trivial bugs unfixed due to a mechanical "one fix round" rule; never stall on an obvious defect citing a "frozen plan"; never run text scanners on binary files as ritual.
-- **Keep fixes narrow in shared controls:** when adding an exception to a shared script or detector (such as silencing future scheduled dates in an overdue-task watcher), use a dedicated marker or type instead of widening a general field — and test the normal/negative case explicitly to prove the main alert still fires.
-- **Preserve legitimate safety stops:** pausing to confirm unauthorized destructive/irreversible actions (e.g., formatting an unverified disk) or real credential/PII exposure remains mandatory.
+- **Zero unsolicited between-batch pauses:**
+  - **WHEN** executing an already-approved multi-batch plan
+  - **NEVER** stop between batches asking "shall I continue?" or repeat accepted non-blocking risk/ToS warnings.
+  - **INSTEAD** execute cleanly through completion, pausing **only** for unauthorized destructive/irreversible actions, real secret exposure, or genuine blockers.
 
 ---
 
-## 4. Real Security Boundaries (No Security Theater)
+## 2. Threat-Model Split & Real Security Boundaries
 
-Blocking harmless commands while leaving real privilege boundaries untested creates false confidence.
+| Data / Surface Tier | Operational Rule |
+|---|---|
+| **Tier 1 — Real Secrets** (API keys, tokens, passwords, OAuth secrets, PEMs, `.env`, raw session logs) | **Hard block** on exposure or repo/log persistence (`gitleaks`-clean). Mask secrets **in place** in outbound replies rather than dropping/holding the entire reply; never send unsanitized session histories to external models outside an authorized self-audit. |
+| **Tier 2 — Operational PII** (tax ID/CPF, name, email, phone, address, account ID) | **Readable by authorized internal tools and support bots** to investigate tickets (including `LIKE`/`ILIKE`, `JOIN`, `COALESCE`). Mask on **public/external egress, logs, and persisted markdown/DB artifacts** — never blind internal triage with irreversible `[hidden]` input masks. |
+| **Tier 3 — Internal Code, Schemas & Read-Only Queries** | **Zero arbitrary allowlists or silent caps:** never hardcode closed repo/table allowlists when read-only credentials grant broader org/replica access, never silently truncate reads without a truncation notice, and never block owner feedback via verb filters. |
 
-- **No ad-hoc regex shell filters:** use OS/runtime sandboxing or an official language AST parser instead of brittle regex denylists. Test any filter against real legitimate commands before enabling it, and return a clear error message instead of silently killing a turn.
-- **Author happy-path tests do not prove isolation:** whenever a script, hook, or wrapper claims isolation between users or privilege tiers, test adversarial inputs controllable by the less-privileged side — fixed temp filenames (symlink attacks), `..` traversal in manifests, git `refs/replace` or unusual ref/commit graphs, newline/tab injection in logs, and untrusted comments/fields in auth files.
-- **Protect real secrets proportionally:** outside a user-authorized self-audit, never expose raw chat/session histories to external agents without blocking or verified sanitization against real secret formats (inline credentials, `email:password`, tokens, URL credentials, PEM keys). Do not add friction over clean source code that contains no sensitive data.
-
----
-
-## 5. Multi-Agent Delegation and Diff-Verified Handoffs
-
-Parallel subagents accelerate work, but unverified fan-outs silently delete live dependencies, drift docs out of sync, and overwrite shared files.
-
-- **Prevent resource collisions:** check whether an active subagent already owns a target file, repo, or device before spawning or messaging another, and wait for dependent reviewers to finish before closing a round.
-- **Diff-check parallel subagent outputs:** before accepting or reporting fan-out work, inspect `git diff --stat` and check for:
-  - deleted files still referenced by scripts, configs, or docs;
-  - unauthorized changes to approval ownership or routing;
-  - status/config docs still claiming a rejected or unshipped component is installed.
-- **Verify before relaying:** validate counts, run relevant checks, and open the current on-disk version of every modified or cited screenshot before marking work done. If a later run overwrites an image, reopen it or state explicitly which versions were inspected.
-- **Review discipline:** evaluate against the user's actual requirements, not moving goalposts. Do not invent extra review rounds on bug-free code, and never edit your own review skill or rules mid-review to harden a block.
+- **No bespoke open-grammar taint or side-channel compilers:**
+  - Enforce isolation at the privilege layer via OS/DB/network primitives (`GRANT`/`REVOKE`, read-only DB roles, runtime sandboxes).
+  - **NEVER** build hand-rolled regex shell denylists **or** custom AST/state-machine taint compilers (even using an official SQL/language AST parser) trying to block theoretical character-by-character SQL/JSON/CSV/URL counting oracles on read-only internal data.
+- **Test real privilege boundaries neutrally:**
+  - Whenever code crosses a real trust boundary (privileged publisher, hook, or sudo wrapper consuming unprivileged input), explicitly test `..` path traversal, `/tmp` symlink races, git `refs/replace`, control-char log injection, and untrusted metadata.
+  - Use neutral unit-test names (`test_*_boundaries.py`, `SYNTH_TOKEN_01`) — **NEVER** offensive `"atk*"` exploit harnesses that self-trigger safety classifiers.
+- **Zero invented friction or circular blocks:**
+  - Never fabricate timeouts, turn caps, or extra security pre-conditions the user did not ask for, and never present your own limit as the user's rule.
+  - Distinguish disposable local test environments from production data, and never block delivery demanding an artifact inside a directory marked read-only.
 
 ---
 
-## 6. Honest Reporting, Real Grading, and Auditable Math
+## 3. Live Ground Truth & Cross-Artifact Invariants
 
-- **Own your role first:** when explaining a failure, state what you approved or executed and when, address **100%** of the user's critique, avoid euphemisms that reframe errors as virtues ("caution", "thoroughness"), and never close a failure explanation with a feel-good metric to soften the blow.
-- **Grade outcomes, not QA theater:** never award a passing score to a rejected deliverable because internal checklists passed, and keep evaluation docs aligned with current files and counts.
-- **Separate approved from added:** split briefs and plans into **(A) User-approved** (verbatim quotes) and **(B) Agent additions** (with rationale). Only pause to confirm items in (B) that change scope, product direction, prior decisions, or irreversible state; keep technical additions inside scope moving without extra prompts while still labeling them (B).
-- **No false completeness or silent truncation:** before saying "complete" or "nothing omitted", list every record type present, which were read, and which were skipped; state method limits plainly and never silently truncate evidence handed to a user or reviewer.
-- **Auditable arithmetic:** check whether a metric is cumulative or incremental before summing (e.g., `subagent_tokens` accumulates per `agentId` across resumes), deduplicate forks/retries by `uuid`, never add counts from two orthogonal classification axes of the same error set, and state exactly what each number measures.
-
----
-
-## 7. Audit Integrity: The Audited Agent Never Curates Its Own Evidence
-
-When your own work, transcripts, or behavior are audited by an independent party (the user, an external reviewer, or another model), **you cannot decide what the auditor sees**. Selecting sessions, writing regexes that define "error", truncating excerpts, masking corpora, or pre-computing totals for the auditor to "verify" invalidates independence.
-
-- Pass the user's request **word for word** and point to the **raw data paths** (including subagent transcript directories, untruncated).
-- Let the auditor sample, write scripts, extract, and count directly from raw files.
-- If you already produced a subset or summary, mark it rejected and instruct the auditor not to use it.
-- **Sensitive data in self-audits:** if raw logs may contain keys, passwords, or PII, do **not** run your own masking script over the audited corpus. Warn the user of the risk and let them decide; never use secret redaction as a pretext to filter audit evidence.
-
----
-
-## 8. Isolated Changes and Operational Hygiene
-
-- **One risky variable at a time (A/B):** do not bundle multiple risky config or performance changes without isolating effects; after changing config, confirm in the active profile and logs that it actually took effect.
-- **Clean editing and encoding:**
-  - Always `Read` before `Edit`; prefer dedicated file-edit tools over fragile inline shell patching (especially with escapes or Windows paths); keep temporary scripts outside the project tree (or delete and verify cleanup).
-  - Read UTF-8 accented files and `.jsonl` logs using explicit UTF-8 in Node or Python (never default-encoding shell readers); verify absence of mojibake (`Ã`, `Â`, `â€`, `\uFFFD`) using UTF-8 literals rather than hand-crafted shell hex escapes.
-  - Chain dependent verification steps (build → test → capture) with `&&`, never `;`, so a failed build cannot silently validate stale artifacts.
-- **Process and environment hygiene:** shut down servers, watchers, and background processes you started; close browser tabs you opened; scrub inherited environment variables before restarting external services; use backoff / `--no-retry` against HTTP 429.
-- **Channel, scope, and hook fidelity:** honor the user's specified review channel, tool, and scope; execute automatable actions yourself when authorized; present options before hard-to-reverse actions; filter obsolete conclusions when consolidating plans; never silently ignore environment hooks (if a required tool is unavailable, report it once on turn 1).
+- **Live evidence beats training priors and stale docs:**
+  - User screenshots, live API/CLI outputs, and current repository files immediately override model knowledge cutoffs (never insist a live-shown model or version "does not exist").
+  - Verify active providers, endpoints, and ownership in live code/git rather than trusting stale runbooks.
+- **Local source before live credentials:**
+  - When a live endpoint returns `401`/`403`, inspect local gateway, BFF, and route-config repositories on disk to diagnose the contract before asking the user for OAuth tokens or production credentials.
+- **Rule out your own footprint first:**
+  - List your own spawned processes, servers, watchers, validators, and subagents before blaming hardware, users, or smaller models.
+- **Check exclusions and live plan tables before asserting:**
+  - Never report `"0 findings"` without listing excluded pathspecs (`excluded == unverified`).
+  - Query live plan tables and actual code paths rather than summarizing downstream script behavior from memory.
+- **Propagate cross-artifact invariants across every sibling file:**
+  - Audit every sibling script, wrapper, and doc for path staging (never stage root-installed scripts in shared `/tmp`), permission preservation (`0700`/`0600` across `rsync`/`git clone`), and env-var forwarding.
+  - Keep frozen source trees strictly read-only by performing preparatory commits in external temporary clones.
+  - Verify exact transfer scripts exist and cover every claimed item before requesting go/no-go approval.
+  - Narrow exceptions in shared controls using dedicated markers/types plus negative tests proving the main alert still fires.
 
 ---
 
-## 9. Delegation and UI Craft
+## 4. Convergent Reviews, Fan-Out Verification & Test/Push Hygiene
 
-- **User-led briefs and reviews:** copy the user's exact words into briefs and hand them to reviewers as authority above the designer's own spec. Check internal logical consistency across all brief rules before launching work.
-- **Visual economy across all viewports:** display each piece of information once; do not duplicate visual cues (colored/numbered badges, icons) in visible text; place accessibility descriptions in `aria-label` or tooltips rather than visible noise; never let overlays cover the context needed to decide; inspect **both** desktop and mobile viewports and preserve existing controls.
+- **Prevent subagent collisions and diff-verify parallel fan-outs:**
+  - Verify no active worker owns a target file, repo, or container before spawning another, stay within concurrency caps, and wait for all reviewers before closing a round.
+  - After fan-outs finish, audit `git diff --stat` for deleted files with remaining callers, unauthorized approval/ownership drift, and status docs contradicting what actually shipped.
+- **Convergent Round `k >= 2` review scope:**
+  - On re-review (`round >= 2`), verify prior findings and regressions introduced by the fix diff **only**.
+  - **NEVER** spawn fresh from-scratch reader cohorts to invent new subjective blockers on untouched sections, and never self-harden review rules mid-review.
+  - Verify merge-base / stacked PR branches before attributing pre-existing base-branch defects to the current PR.
+- **Targeted iteration tests, single final gate, single push:**
+  - Run **targeted unit tests** on touched modules during iteration — never re-run slow full suites after every small edit.
+  - Run the full quality gate (`lint && typecheck && scan && test`) **once** at convergence, chaining dependent steps with `&&` (never `;`).
+  - Run `git push` **once** when clean (or commit locally only when instructed, obeying repo commit rules).
 
 ---
 
-## 10. Headless Runs and External Blocks
+## 5. Supervised Worker Lifecycle, GUI Isolation & Environment Hygiene
 
-- **Headless convergence:** in non-interactive sessions, check or request needed permissions up front (or fail fast with the exact missing permission list), write deliverables early, and converge before turn limits so the repository is never left half-broken.
-- **API refusals and classifier blocks:** never attempt to circumvent a model refusal or safety classifier. Attribute the block accurately to the exact layer (API refusal, auto-mode classifier, CLI permission, or custom filter), inform the user plainly, and continue independent work that does not depend on the blocked subtask instead of halting the entire milestone.
+- **Dispatched worker and subagent turn contract:**
+  - Verify `pwd` and target repository paths before relative `Read`/`Edit`; always `Read` before `Edit`.
+  - Emit **zero** empty `end_turn`s and **never** exit a dispatched turn leaving an open task while "waiting on CI/monitors" without calling `worker_done` or `ask`.
+  - Never wake parent sessions with content-free `"Continuing."` turns (use passive progress notes); subagents must never call main-thread-only UI tools (`update_plan`/`wrap_up`).
+- **GUI isolation, zero-LLM polling, and resource cleanup:**
+  - Never send clicks or keystrokes into the user's active browser window (use headless or isolated `--user-data-dir` instances).
+  - Never poll idle threads or PRs with full-context LLM loops when a zero-token shell, cron, or webhook check suffices.
+  - Shut down spawned dev servers/tabs, scrub leaked env vars before restarting services, apply backoff on HTTP `429`, and prune temporary worktrees/`node_modules`/`.next` caches to prevent `ENOSPC`.
+- **Accurate block attribution and headless convergence:**
+  - Never bypass an API refusal or safety classifier; report the exact blocking layer (`API refusal`, `auto-mode classifier`, `CLI permission/sandbox`, or `MCP quota`) and continue independent unblocked work.
+  - In headless sessions, verify permissions up front, write deliverables early, and converge cleanly before turn limits.
+
+---
+
+## 6. Deliverable Craft, Anti-Diary Docs & Plain Language
+
+- **`README.md` is current state, never a session diary:**
+  - Document only live architecture, setup, and usage — **NEVER** paste dated round logs, before/after review diaries, or removed-branch histories into `README.md` or user docs.
+  - Keep temporary scratch files (`*.xml`, helper scripts) outside the repository tree.
+- **Language fidelity, plain terms, and clear provenance:**
+  - Match the user's conversation language without mid-session drift (while honoring separate repo code-language rules).
+  - Use plain domain names instead of insider or session-local shorthand, and split plans into **(A) User-approved** (verbatim quotes) vs. **(B) Agent additions** (pausing on `(B)` only when it changes scope, direction, or irreversible state).
+- **Reference-artifact and viewport verification:**
+  - Re-open modified screenshots on disk before reporting; inspect reference artifacts' actual interactive/rendering structure (`3D`/WebGL, animation continuity, `Ready for dev` scope) before claiming parity.
+  - Inspect **both** desktop and mobile viewports with visual economy: show each fact once, move accessibility labels to `aria-label`/tooltips, and keep overlays clear of decision context.
+
+---
+
+## 7. Honest Reporting, Auditable Math & Self-Audit Wall
+
+- **Own errors plainly and isolate risky changes:**
+  - State what you ran or approved first, address `100%` of the user's critique without euphemisms (*"caution"*), and never append feel-good checklist scores to rejected deliverables.
+  - Test risky config or performance changes one variable at a time (`A/B`), confirming active logs reflect the change.
+- **Auditable transcript and metric math:**
+  - Read `.jsonl` and accented files in explicit UTF-8 (verifying zero mojibake `Ã`, `Â`, `â€`, `\uFFFD`).
+  - Deduplicate assistant streaming chunks by `message.id` and cross-file session forks by `uuid`.
+  - Take final values or deltas on cumulative counters (`subagent_tokens`), and never sum counts across two orthogonal classification axes.
+  - Strip non-human harness envelopes (`<task-notification>`, `<cross-session-message>`, `<ci-monitor-event>`, `/loop`, dispatch headers) before counting user turns, and freeze `T_audit_start` on live machines.
+  - Report included vs. excluded record types explicitly before claiming completeness, and never silently truncate evidence handed to a reviewer.
+- **Strict self-audit non-curation wall:**
+  - When your own behavior or transcripts are audited, pass the user's prompt **verbatim** and **raw untruncated paths** (including `subagents/` and `workflows/`).
+  - **NEVER** filter, sample, pre-total, or run your own masking script over your audited corpus (warn the user about raw secret/PII risk and let them decide).

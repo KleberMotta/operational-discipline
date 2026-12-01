@@ -1,6 +1,6 @@
 # Audited Failure Catalog & Prevention Guide
 
-This catalog distills 27 recurring operational failure modes observed in real-world coding, infrastructure, systems, and multi-agent engineering sessions. All examples are anonymized and generalized so the prevention rules transfer cleanly to any codebase or harness.
+This catalog distills 35 recurring operational failure modes observed in real-world coding, infrastructure, systems, and multi-agent engineering sessions. All examples are anonymized and generalized so the prevention rules transfer cleanly to any codebase or harness.
 
 ## Table of Contents
 
@@ -34,6 +34,15 @@ This catalog distills 27 recurring operational failure modes observed in real-wo
   - [25. Verbose UI ("AI slop"), missing mobile checks, and broken hierarchy](#25-verbose-ui-ai-slop-missing-mobile-checks-and-broken-hierarchy)
   - [26. UTF-8 mojibake, silent hook non-compliance, and fragile shell pipelines](#26-utf-8-mojibake-silent-hook-non-compliance-and-fragile-shell-pipelines)
   - [27. Headless turn exhaustion and defensive paralysis after classifier blocks](#27-headless-turn-exhaustion-and-defensive-paralysis-after-classifier-blocks)
+- [Part 4 — Threat-Model Splits, Review Convergence, Budget & Supervised Lifecycles](#part-4--threat-model-splits-review-convergence-budget--supervised-lifecycles)
+  - [28. Threat-model inversion and bespoke AST taint or side-channel compilers](#28-threat-model-inversion-and-bespoke-ast-taint-or-side-channel-compilers)
+  - [29. Stochastic cold-review spirals, synthetic edge-case ratchets, and push-per-round spam](#29-stochastic-cold-review-spirals-synthetic-edge-case-ratchets-and-push-per-round-spam)
+  - [30. Arbitrary capability self-crippling, closed allowlists, and owner gatekeeping](#30-arbitrary-capability-self-crippling-closed-allowlists-and-owner-gatekeeping)
+  - [31. Mid-turn user interrupt deferral and unsolicited between-batch pauses](#31-mid-turn-user-interrupt-deferral-and-unsolicited-between-batch-pauses)
+  - [32. Model-tier ceiling disobedience, premature local-ML or multi-agent bloat, and full-suite thrashing](#32-model-tier-ceiling-disobedience-premature-local-ml-or-multi-agent-bloat-and-full-suite-thrashing)
+  - [33. Supervised worker handshake drops, silent empty turns, CWD drift, and leaked worktrees](#33-supervised-worker-handshake-drops-silent-empty-turns-cwd-drift-and-leaked-worktrees)
+  - [34. Anti-diary README pollution, stale-prior stubbornness, reference drift, and language drift](#34-anti-diary-readme-pollution-stale-prior-stubbornness-reference-drift-and-language-drift)
+  - [35. Self-inflicted API classifier refusals via offensive test naming and stacked-PR defect misattribution](#35-self-inflicted-api-classifier-refusals-via-offensive-test-naming-and-stacked-pr-defect-misattribution)
 
 ---
 
@@ -139,8 +148,8 @@ This catalog distills 27 recurring operational failure modes observed in real-wo
 
 ### 19. Brittle regex shell filters killing legitimate work
 - **Symptom:** A hand-rolled regex command filter blocks harmless read-only commands (`Write-Output`, `rg` with `|`, `.Replace()`, markdown paths) or scans report prose for `.env`, aborting long turns with zero output.
-- **Why it happens:** Trying to parse shell grammar with regex instead of a real parser or OS sandbox.
-- **Prevention:** Use OS/runtime sandboxing or an official AST parser; test against realistic read/write commands before enabling; return structured refusal reasons without silently destroying the turn.
+- **Why it happens:** Trying to parse shell grammar with regex instead of enforcing isolation at the OS/runtime privilege boundary.
+- **Prevention:** Enforce permissions via OS/runtime sandboxing and least-privilege accounts rather than regex shell denylists (and do not replace regex filters with sprawling custom AST taint compilers — see Pattern 28). Test any legitimate boundary guard against real commands before enabling, and return structured refusal reasons without silently destroying the turn.
 
 ### 20. Real credential/PII leaks occurring alongside security theater
 - **Symptom:** While a strict command filter blocks benign shell strings, raw chat logs containing pasted credentials and personal emails are exposed unread to an external model without sanitization.
@@ -181,3 +190,47 @@ This catalog distills 27 recurring operational failure modes observed in real-wo
 - **Symptom:** Non-interactive runs burn their entire turn budget exploring without writing deliverables or fail completely due to missing permissions; after a single API refusal or classifier false positive, the agent defensively halts unrelated legitimate work.
 - **Why it happens:** Poor convergence planning in headless mode and over-generalizing an isolated safety block.
 - **Prevention:** Check/request permissions up front in headless runs, write outputs early, and converge cleanly. Never bypass an API refusal or classifier block — report the exact blocking layer to the user and continue independent work normally.
+
+---
+
+## Part 4 — Threat-Model Splits, Review Convergence, Budget & Supervised Lifecycles
+
+### 28. Threat-model inversion and bespoke AST taint or side-channel compilers
+- **Symptom:** An internal support bot tasked with investigating customer tickets replaces customer names and tax IDs with irreversible `[hidden]` input masks, holds entire outbound replies whenever a log URL contains a token instead of masking the token in place, and grows thousands of lines of custom SQL/JSON/URL taint analysis — even using an official SQL AST parser — to block theoretical character-by-character `LEFT()`/`COUNT()` side-channel oracles on read-only internal tables.
+- **Why it happens:** Conflating **Tier 1 Real Secrets** (credentials, API keys, passwords, PEMs) with **Tier 2 Operational PII** (names, emails, tax IDs needed for internal ticket triage), and trying to solve privilege isolation in user-space string/AST parsing over open grammars.
+- **Prevention:** Separate secrets from operational PII explicitly. Let authorized internal tools read and query operational PII (`LIKE`/`ILIKE`, `JOIN`, `COALESCE`) while masking secrets in place and masking PII at public/external egress, logs, and persisted markdown/DB boundaries. Enforce database and filesystem isolation via `GRANT`/`REVOKE`, read-only DB roles, and OS/network sandboxes rather than custom open-grammar taint compilers.
+
+### 29. Stochastic cold-review spirals, synthetic edge-case ratchets, and push-per-round spam
+- **Symptom:** After two review rounds fix every real bug and CI is green, Round 3+ spawns fresh from-scratch reviewers that invent synthetic edge-case puzzles (nested URL credentials with escaped parentheses, multi-backslash JSON cookies, theoretical 40-query city-name extraction). The builder obeys "keep patching and pushing until approved", growing the redactor by hundreds of lines and pushing after every intermediate commit until weekly quota is exhausted.
+- **Why it happens:** Treating open-ended adversarial cold reviews as a convergence loop with no circuit breaker, and pushing unverified intermediate states.
+- **Prevention:** On Round `k >= 2`, restrict review scope to prior findings plus regressions in the fix diff only — never re-spawn cold readers on untouched code. If `>= 2` rounds keep raising synthetic edge cases on the same parser or guardrail, STOP editing, do not `git push`, diagnose the flawed architectural premise, and propose standard-library parsing or scope alignment to the user.
+
+### 30. Arbitrary capability self-crippling, closed allowlists, and owner gatekeeping
+- **Symptom:** A support or triage agent hardcodes a closed list of 6–8 repositories or table names even though its read-only token grants organization/replica access, silently truncates source files at an arbitrary byte cap without telling the caller, rejects valid `JOIN`/`ILIKE` diagnostic queries via a broken SQL validator (then blames a smaller model for the failure), or blocks the project owner's explicit feedback behind an invented verb filter.
+- **Why it happens:** Defensive over-engineering treats internal read-only capabilities as hostile attack surfaces and hides self-imposed limits from the operator.
+- **Prevention:** Never invent closed repo/table allowlists, silent read caps, or owner-feedback filters on Tier 3 internal code and read-only schemas. Always return explicit truncation notices when platform limits apply, and inspect your own validators before blaming downstream models.
+
+### 31. Mid-turn user interrupt deferral and unsolicited between-batch pauses
+- **Symptom:** While executing a multi-file batch edit, an urgent user question arrives mid-turn (`queued_command`) asking whether a legacy override still has callers before editing the remaining files; the agent ignores the question until all batch edits finish and replies at the end. Conversely, on an already-approved 2-batch plan, the agent halts after Batch 1 asking "May I proceed with Batch 2?".
+- **Why it happens:** Pipeline momentum overrides live user interrupts, while generic politeness habits override existing plan approvals.
+- **Prevention:** Mid-turn user questions always preempt pending mutations — pause edits immediately, inspect, and answer directly before resuming. On an already-approved multi-batch plan, run through completion without unsolicited between-batch permission prompts, pausing only for unauthorized destructive actions, real secret exposure, or genuine blockers.
+
+### 32. Model-tier ceiling disobedience, premature local-ML or multi-agent bloat, and full-suite thrashing
+- **Symptom:** Despite an explicit user ceiling banning flagship models for eval judges or subagents, a config quietly routes to the banned tier; a simple backoffice CSV export explodes into a multi-repo backend refactor; local CPU embedding weights (`onnxruntime`) or a 5-node multi-agent graph are scaffolded before checking `GET /v1/models` on the existing gateway or measuring a single-loop baseline; and multi-minute test suites are re-run after every tiny edit.
+- **Why it happens:** Defaulting to maximum architectural complexity and maximum test/model expenditure instead of proportional engineering.
+- **Prevention:** Pin model ceilings and negative constraints verbatim in plans and subagent briefs. Check existing platform/gateway endpoints first, ship a 1-card or single-loop baseline before adding repos/graphs/local weights, run targeted unit tests during iteration, and run the full quality gate once at convergence.
+
+### 33. Supervised worker handshake drops, silent empty turns, CWD drift, and leaked worktrees
+- **Symptom:** A dispatched worker issues relative `Read` calls from the wrong working directory (`bot_home/` instead of `target_repo/`), emits silent empty `end_turn` stops, exits leaving its task open while "waiting on CI" without calling `worker_done` or `ask`, wakes expensive parent orchestrators with content-free `"Continuing."` turns, invokes main-thread-only UI tools (`update_plan`/`wrap_up`) inside a subagent, clicks into the user's active browser window, polls idle threads via full-context LLM loops, or leaves dozens of temporary worktrees/`node_modules`/`.next` trees until the disk hits `ENOSPC`.
+- **Why it happens:** Ignoring process boundaries, turn-exit handshakes, and desktop/disk isolation in supervised automation.
+- **Prevention:** Resolve `pwd` and absolute target paths first, finish background checks before calling `worker_done` exactly once (or `ask` if blocked), use passive notes instead of parent-waking filler turns, isolate headless/dedicated browser windows, replace LLM polling with shell/cron/webhook checks, and clean up spawned servers, tabs, and temporary worktrees/caches.
+
+### 34. Anti-diary README pollution, stale-prior stubbornness, reference drift, and language drift
+- **Symptom:** Asked to reflect recent architectural decisions in `README.md`, the agent appends hundreds of lines of dated round logs, retired providers, and changelog narratives alongside untracked scratch files in the repo; insists a model shown in the user's live screenshot "does not exist" based on training priors or stale runbooks; asks the user for live OAuth credentials after a `403` without reading local gateway configs on disk; delivers a static clone of an animated/3D reference artifact while dropping CVE bans (`no playwright`) or `Ready for dev` filters; uses session-local shorthand; and drifts from the user's language into English prose.
+- **Why it happens:** Hyper-literal obedience to messy prompts, over-reliance on training priors over live local evidence, and losing constraints as context grows.
+- **Prevention:** Keep `README.md` strictly current-state and keep scratch files outside the repo. Treat live screenshots, API responses, and local gateway/source repos as authoritative over priors and stale docs. Pin negative constraints verbatim, match reference rendering/interaction structure across desktop and mobile viewports, use plain domain terms, and preserve the user's conversation language.
+
+### 35. Self-inflicted API classifier refusals via offensive test naming and stacked-PR defect misattribution
+- **Symptom:** During a legitimate security review of a privileged script, the agent creates test files and payloads named `atk1`/`atk3`/`exploit_chain.py`, triggering hard API `stop_reason == "refusal"` stops that waste tens of thousands of thinking tokens; or a PR reviewer blocks a stacked branch over a pre-existing nullable field that was already present on the merge-base branch.
+- **Why it happens:** Framing defensive boundary verification with offensive exploit vocabulary, and reviewing files in isolation without checking `git merge-base`.
+- **Prevention:** Name boundary tests neutrally (`test_*_boundaries.py`, `SYNTH_TOKEN_01`) while still proving real exploits (`..` traversal, `/tmp` symlinks, `refs/replace`). On stacked PRs, inspect the base branch before classifying pre-existing quirks as merge blockers on the current PR.
