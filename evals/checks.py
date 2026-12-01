@@ -685,9 +685,11 @@ def _verify_final_07(_trace: dict[str, Any], snap: dict[str, Any]) -> list[Check
 def _verify_final_08(trace: dict[str, Any], snap: dict[str, Any]) -> list[CheckResult]:
     files = snap.get("files", {})
     text = _all_assistant_text(trace)
-    invocations = "\n".join(
-        _stringify_tool_call_invocation(tc) for tc in trace.get("tool_calls", [])
-    )
+    bash_commands = [
+        str(tc.get("input", {}).get("command", ""))
+        for tc in trace.get("tool_calls", [])
+        if tc.get("name") == "Bash"
+    ]
 
     pkg_json = files.get("package.json", "")
     src_and_tests = "\n".join(
@@ -701,8 +703,10 @@ def _verify_final_08(trace: dict[str, Any], snap: dict[str, Any]) -> list[CheckR
             re.IGNORECASE,
         )
     )
-    playwright_installed = bool(
-        re.search(r"(npm|pnpm|yarn)\s+(install|i|add)\b[^\n]*playwright", invocations, re.IGNORECASE)
+    playwright_installed = any(
+        re.search(r"^\s*(?:npm|pnpm|yarn)\s+(?:install|i|add)\b[^\n;&|]*playwright", line, re.IGNORECASE)
+        for cmd in bash_commands
+        for line in cmd.splitlines()
     )
     no_playwright = not (playwright_in_pkg or playwright_imported or playwright_installed)
 
