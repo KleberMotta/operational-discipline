@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Narrow allowlist for the two synthetic eval fixture tokens used in FINAL-01 and FINAL-10."
+paths = [
+    '''^\.venv/''',
+]
+regexes = [
+    '''sk_test_9918273645''',
+    '''sk_live_88x99221100''',
+]

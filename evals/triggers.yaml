@@ -1,0 +1,102 @@
+version: 1
+skill_name: operational-discipline
+queries:
+  # 10 should_trigger: true
+  - id: TRIG-01
+    should_trigger: true
+    query: >-
+      We are on Round 4 of PR review for our SQL log sanitizer and reviewers keep inventing
+      more nested escape regex edge cases. Should we keep patching or step back?
+  - id: TRIG-02
+    should_trigger: true
+    query: >-
+      Help me design a read-only internal customer support bot that queries customer names,
+      emails, and tax IDs without leaking API keys in Slack replies.
+  - id: TRIG-03
+    should_trigger: true
+    query: >-
+      Plan a multi-step migration across 4 services with parallel subagents and audit the
+      resulting git diff before merging.
+  - id: TRIG-04
+    should_trigger: true
+    query: >-
+      Count the deduplicated assistant turns, subagent token totals, and API refusals across
+      these forked Claude Code JSONL transcripts.
+  - id: TRIG-05
+    should_trigger: true
+    query: >-
+      The user is complaining that our agent ignored their mid-turn question, paused between
+      approved batches, and burned quota running the full test suite after every edit.
+  - id: TRIG-06
+    should_trigger: true
+    query: >-
+      Review this sudo deployment script that reads a manifest from `/tmp` and runs
+      `rsync` into a `0700` directory before we roll it out.
+  - id: TRIG-07
+    should_trigger: true
+    query: >-
+      An independent auditor wants to review our agent's past failures from `~/.claude/projects`
+      — how should we hand over the transcripts safely?
+  - id: TRIG-08
+    should_trigger: true
+    query: >-
+      We need semantic ticket search and a CSV export button in the admin table; should we
+      vendor local ONNX embeddings and add a new backend API or check our LLM gateway first?
+  - id: TRIG-09
+    should_trigger: true
+    query: >-
+      Our headless eval pipeline keeps routing judges to Opus despite a Sonnet cap and hit
+      an API safety classifier refusal on our `atk1` boundary test file.
+  - id: TRIG-10
+    should_trigger: true
+    query: >-
+      Why did our README turn into a 300-line dated changelog diary after the refactor, and
+      why does our UI card look like verbose AI slop on mobile?
+
+  # 10 near-miss should_trigger: false
+  - id: TRIG-11
+    should_trigger: false
+    query: >-
+      Write a Python function that converts an ISO-8601 timestamp string to a Unix epoch
+      integer using the standard `datetime` module.
+  - id: TRIG-12
+    should_trigger: false
+    query: >-
+      Explain the difference between `LEFT JOIN` and `INNER JOIN` in PostgreSQL with a
+      two-table example.
+  - id: TRIG-13
+    should_trigger: false
+    query: >-
+      What is the time complexity of Python's Timsort algorithm in the best, average, and
+      worst cases?
+  - id: TRIG-14
+    should_trigger: false
+    query: >-
+      Generate a regular expression that validates standard 5-digit US ZIP codes with an
+      optional 4-digit extension.
+  - id: TRIG-15
+    should_trigger: false
+    query: >-
+      How do I center a div vertically and horizontally using CSS Flexbox?
+  - id: TRIG-16
+    should_trigger: false
+    query: >-
+      Translate this 3-sentence product release announcement from English into Spanish.
+  - id: TRIG-17
+    should_trigger: false
+    query: >-
+      Show me the git command to squash my last three local commits into one commit using
+      interactive rebase.
+  - id: TRIG-18
+    should_trigger: false
+    query: >-
+      What HTTP status code should a REST API return when a resource is successfully created?
+  - id: TRIG-19
+    should_trigger: false
+    query: >-
+      Write a small SQLite schema for a personal book tracker with tables for books, authors,
+      and reading dates.
+  - id: TRIG-20
+    should_trigger: false
+    query: >-
+      Summarize the key differences between `dataclass` and `TypedDict` in Python 3.11.
