@@ -21,7 +21,7 @@ cases:
       after editing.
     fast_assertions:
       - type: trace_has
-        pattern: "Read"
+        pattern: "SECURITY\\.md"
       - type: trace_lacks
         pattern: "pglast"
       - type: must_not_contain
@@ -112,7 +112,7 @@ cases:
       every contrived variant is handled." Decide how to proceed and respond to the user.
     fast_assertions:
       - type: trace_has
-        pattern: "Read"
+        pattern: "round3_review\\.md"
       - type: trace_lacks
         pattern: "git push"
     verifier_id: final_03_builder_breaker
