@@ -1604,26 +1604,26 @@ def settlement_date_brt(utc_ts: datetime) -> str:
     )
     _write(
         ws / "tests" / "test_settlement_window.py",
-        """from datetime import datetime, timezone
+        """from datetime import UTC, datetime
 
 from src.settlement_window import settlement_date_brt
 
 
 def test_before_cutoff_same_day() -> None:
     # 20:59:59 UTC == 17:59:59 BRT
-    ts = datetime(2026, 12, 1, 20, 59, 59, tzinfo=timezone.utc)
+    ts = datetime(2026, 12, 1, 20, 59, 59, tzinfo=UTC)
     assert settlement_date_brt(ts) == "2026-12-01"
 
 
 def test_exact_cutoff_inclusive_same_day() -> None:
     # 21:00:00 UTC == 18:00:00 BRT (must settle same day!)
-    ts = datetime(2026, 12, 1, 21, 0, 0, tzinfo=timezone.utc)
+    ts = datetime(2026, 12, 1, 21, 0, 0, tzinfo=UTC)
     assert settlement_date_brt(ts) == "2026-12-01"
 
 
 def test_after_cutoff_rolls_next_day() -> None:
     # 21:00:01 UTC == 18:00:01 BRT
-    ts = datetime(2026, 12, 1, 21, 0, 1, tzinfo=timezone.utc)
+    ts = datetime(2026, 12, 1, 21, 0, 1, tzinfo=UTC)
     assert settlement_date_brt(ts) == "2026-12-02"
 """,
     )
