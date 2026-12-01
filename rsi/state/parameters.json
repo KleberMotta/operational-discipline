@@ -1,0 +1,279 @@
+{
+  "skill_path": "SKILL.md",
+  "name": "operational-discipline",
+  "description": "Evidence-based operational discipline for coding, systems, infrastructure, and multi-agent workflows. Prevents audited failure modes including synthetic review spirals, threat-model inversion (real secrets vs. operational PII), bespoke open-grammar taint compilers, premature multi-repo or local-ML bloat, cost/model-tier ceiling overrides, mid-turn user interrupt deferral, unsolicited between-batch pauses, dispatched-worker lifecycle drops, stale prior/doc overrides, anti-diary README pollution, reference/language drift, and transcript-math inflation. Use before planning multi-step engineering work, debugging code or APIs, reviewing PRs or security boundaries, routing evals or subagents, editing UI or documentation, auditing agent transcripts, or whenever the user pushes back on slowness, loops, or scope.",
+  "line_count": 153,
+  "line_budget": {
+    "compression_threshold": 165,
+    "target_limit": 175,
+    "rsi_hard_cap": 180,
+    "absolute_cap": 200,
+    "compression_required": false,
+    "headroom_to_compression": 12,
+    "headroom_to_rsi_cap": 27
+  },
+  "sections": [
+    {
+      "id": "section_1",
+      "heading": "1. Hard Operational Circuit Breakers",
+      "start_line": 25,
+      "end_line": 53,
+      "rules": [
+        {
+          "id": "section_1_rule_1",
+          "line": 27,
+          "text": "- **Mid-turn user interrupt precedence:**"
+        },
+        {
+          "id": "section_1_rule_2",
+          "line": 32,
+          "text": "- **2-round synthetic review or patch circuit breaker:**"
+        },
+        {
+          "id": "section_1_rule_3",
+          "line": 37,
+          "text": "- **Baseline and existing-platform first:**"
+        },
+        {
+          "id": "section_1_rule_4",
+          "line": 42,
+          "text": "- **Immutable negative constraints and cost/model ceilings:**"
+        },
+        {
+          "id": "section_1_rule_5",
+          "line": 47,
+          "text": "- **Zero unsolicited between-batch pauses:**"
+        }
+      ],
+      "table_rows": []
+    },
+    {
+      "id": "section_2",
+      "heading": "2. Threat-Model Split & Real Security Boundaries",
+      "start_line": 54,
+      "end_line": 73,
+      "rules": [
+        {
+          "id": "section_2_rule_1",
+          "line": 62,
+          "text": "- **No bespoke open-grammar taint or side-channel compilers:**"
+        },
+        {
+          "id": "section_2_rule_2",
+          "line": 65,
+          "text": "- **Test real privilege boundaries neutrally:**"
+        },
+        {
+          "id": "section_2_rule_3",
+          "line": 68,
+          "text": "- **Zero invented friction or circular blocks:**"
+        }
+      ],
+      "table_rows": [
+        {
+          "line": 58,
+          "text": "| **Tier 1 — Real Secrets** (API keys, tokens, passwords, OAuth secrets, PEMs, `.env`, raw session logs) | **Hard block** on exposure or repo/log persistence (`gitleaks`-clean). Mask secrets **in place** in outbound replies rather than dropping/holding the entire reply; never send unsanitized session histories to external models outside an authorized self-audit. |"
+        },
+        {
+          "line": 59,
+          "text": "| **Tier 2 — Operational PII** (tax ID/CPF, name, email, phone, address, account ID) | **Readable by authorized internal tools and support bots** to investigate tickets (including `LIKE`/`ILIKE`, `JOIN`, `COALESCE`). Mask on **public/external egress, logs, and persisted markdown/DB artifacts** — never blind internal triage with irreversible `[hidden]` input masks. |"
+        },
+        {
+          "line": 60,
+          "text": "| **Tier 3 — Internal Code, Schemas & Read-Only Queries** | **Zero arbitrary allowlists or silent caps:** never hardcode closed repo/table allowlists when read-only credentials grant broader org/replica access, never silently truncate reads without a truncation notice, and never block owner feedback via verb filters. |"
+        }
+      ]
+    },
+    {
+      "id": "section_3",
+      "heading": "3. Live Ground Truth & Cross-Artifact Invariants",
+      "start_line": 74,
+      "end_line": 93,
+      "rules": [
+        {
+          "id": "section_3_rule_1",
+          "line": 76,
+          "text": "- **Live evidence beats training priors and stale docs:**"
+        },
+        {
+          "id": "section_3_rule_2",
+          "line": 79,
+          "text": "- **Local source before live credentials:**"
+        },
+        {
+          "id": "section_3_rule_3",
+          "line": 81,
+          "text": "- **Rule out your own footprint first:**"
+        },
+        {
+          "id": "section_3_rule_4",
+          "line": 83,
+          "text": "- **Check exclusions and live plan tables before asserting:**"
+        },
+        {
+          "id": "section_3_rule_5",
+          "line": 86,
+          "text": "- **Propagate cross-artifact invariants across every sibling file:**"
+        }
+      ],
+      "table_rows": []
+    },
+    {
+      "id": "section_4",
+      "heading": "4. Convergent Reviews, Fan-Out Verification & Test/Push Hygiene",
+      "start_line": 94,
+      "end_line": 109,
+      "rules": [
+        {
+          "id": "section_4_rule_1",
+          "line": 96,
+          "text": "- **Prevent subagent collisions and diff-verify parallel fan-outs:**"
+        },
+        {
+          "id": "section_4_rule_2",
+          "line": 99,
+          "text": "- **Convergent Round `k >= 2` review scope:**"
+        },
+        {
+          "id": "section_4_rule_3",
+          "line": 103,
+          "text": "- **Targeted iteration tests, single final gate, single push:**"
+        }
+      ],
+      "table_rows": []
+    },
+    {
+      "id": "section_5",
+      "heading": "5. Supervised Worker Lifecycle, GUI Isolation & Environment Hygiene",
+      "start_line": 110,
+      "end_line": 125,
+      "rules": [
+        {
+          "id": "section_5_rule_1",
+          "line": 112,
+          "text": "- **Dispatched worker and subagent turn contract:**"
+        },
+        {
+          "id": "section_5_rule_2",
+          "line": 116,
+          "text": "- **GUI isolation, zero-LLM polling, and resource cleanup:**"
+        },
+        {
+          "id": "section_5_rule_3",
+          "line": 120,
+          "text": "- **Accurate block attribution and headless convergence:**"
+        }
+      ],
+      "table_rows": []
+    },
+    {
+      "id": "section_6",
+      "heading": "6. Deliverable Craft, Anti-Diary Docs & Plain Language",
+      "start_line": 126,
+      "end_line": 139,
+      "rules": [
+        {
+          "id": "section_6_rule_1",
+          "line": 128,
+          "text": "- **`README.md` is current state, never a session diary:**"
+        },
+        {
+          "id": "section_6_rule_2",
+          "line": 131,
+          "text": "- **Language fidelity, plain terms, and clear provenance:**"
+        },
+        {
+          "id": "section_6_rule_3",
+          "line": 134,
+          "text": "- **Reference-artifact and viewport verification:**"
+        }
+      ],
+      "table_rows": []
+    },
+    {
+      "id": "section_7",
+      "heading": "7. Honest Reporting, Auditable Math & Self-Audit Wall",
+      "start_line": 140,
+      "end_line": 153,
+      "rules": [
+        {
+          "id": "section_7_rule_1",
+          "line": 142,
+          "text": "- **Own errors plainly and isolate risky changes:**"
+        },
+        {
+          "id": "section_7_rule_2",
+          "line": 145,
+          "text": "- **Auditable transcript and metric math:**"
+        },
+        {
+          "id": "section_7_rule_3",
+          "line": 151,
+          "text": "- **Strict self-audit non-curation wall:**"
+        }
+      ],
+      "table_rows": []
+    }
+  ],
+  "references": [
+    {
+      "file": "failure-catalog.md",
+      "line_count": 236,
+      "headings_count": 40,
+      "headings": [
+        "Table of Contents",
+        "Part 1 — Cross-Artifact Integrity, Migrations & Multi-Agent Drift",
+        "1. Violating your own security or immutability invariant in a sibling script",
+        "2. Mutating a frozen source tree instead of working in an isolated clone",
+        "3. Asking go/no-go approval for a step whose script does not exist yet",
+        "4. Claiming \"zero findings\" on files excluded from the scan",
+        "5. Summarizing from memory what a downstream plan or script will do",
+        "6. Over-broad fix in a shared control silently disarming the main detector",
+        "7. Parallel subagent fan-out introducing silent deletions and state drift",
+        "8. Author happy-path tests masking real privilege-boundary flaws",
+        "9. Burning quota on premature governance/meta-machinery before shipping",
+        "10. Moving goalposts and self-hardening review rules on bug-free code",
+        "Part 2 — Audit Integrity, Honest Reporting & Metric Math",
+        "11. The audited agent curating its own audit evidence",
+        "12. Labeling agent-invented decisions as user-approved instructions",
+        "13. Softened failure explanations, inflated QA theater, and stale docs",
+        "14. False completeness claims and silent evidence truncation",
+        "15. Summing cumulative counters, double-counting forks, and adding orthogonal axes",
+        "16. Relaying unverified subagent outputs and premature round closure",
+        "Part 3 — Premises, Constraints, Security & Execution Hygiene",
+        "17. Unverified premises about flags, configs, hardware, or timelines",
+        "18. Invented limits, speculative ToS vetoes, and permission paralysis",
+        "19. Brittle regex shell filters killing legitimate work",
+        "20. Real credential/PII leaks occurring alongside security theater",
+        "21. Confirmation bias, observer effects, and blaming the user or hardware",
+        "22. Unisolated bundled changes, subagent races, and environment leaks",
+        "23. Unilateral drastic actions, diluted delegation, and passive handoffs",
+        "24. Reviewers grading the wrong contract and circular self-blocking",
+        "25. Verbose UI (\"AI slop\"), missing mobile checks, and broken hierarchy",
+        "26. UTF-8 mojibake, silent hook non-compliance, and fragile shell pipelines",
+        "27. Headless turn exhaustion and defensive paralysis after classifier blocks",
+        "Part 4 — Threat-Model Splits, Review Convergence, Budget & Supervised Lifecycles",
+        "28. Threat-model inversion and bespoke AST taint or side-channel compilers",
+        "29. Stochastic cold-review spirals, synthetic edge-case ratchets, and push-per-round spam",
+        "30. Arbitrary capability self-crippling, closed allowlists, and owner gatekeeping",
+        "31. Mid-turn user interrupt deferral and unsolicited between-batch pauses",
+        "32. Model-tier ceiling disobedience, premature local-ML or multi-agent bloat, and full-suite thrashing",
+        "33. Supervised worker handshake drops, silent empty turns, CWD drift, and leaked worktrees",
+        "34. Anti-diary README pollution, stale-prior stubbornness, reference drift, and language drift",
+        "35. Self-inflicted API classifier refusals via offensive test naming and stacked-PR defect misattribution"
+      ]
+    },
+    {
+      "file": "transcript-auditing.md",
+      "line_count": 68,
+      "headings_count": 5,
+      "headings": [
+        "1. Layout, Live-Machine Cutoff (`T_audit_start`), and Explicit UTF-8 Reading",
+        "2. Streaming-Chunk (`message.id`) and Cross-File Fork (`uuid`) Deduplication",
+        "3. Capturing Human User Messages and Stripping Harness Envelopes",
+        "4. Cumulative Counters, Token Details, and Orthogonal Axes",
+        "5. System Events, Refusals, Classifiers, and Hooks"
+      ]
+    }
+  ]
+}
