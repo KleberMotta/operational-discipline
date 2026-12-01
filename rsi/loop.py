@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -63,10 +64,23 @@ def _judge_bundle(
     bundle: dict[str, Any],
     case_map: dict[str, dict[str, Any]],
     invoker: Any = invoke_neon_xhigh,
+    workers: int = 3,
 ) -> dict[str, Any]:
-    for trace in bundle.get("results", []):
+    results = list(bundle.get("results", []))
+    if workers <= 1 or len(results) <= 1 or invoker is not invoke_neon_xhigh:
+        for trace in results:
+            cid = str(trace["case_id"])
+            trace["judge"] = judge_single_trace(case_map[cid], trace, invoker=invoker)
+        return bundle
+
+    def _grade(trace: dict[str, Any]) -> dict[str, Any]:
         cid = str(trace["case_id"])
-        trace["judge"] = judge_single_trace(case_map[cid], trace, invoker=invoker)
+        return judge_single_trace(case_map[cid], trace, invoker=invoker)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        verdicts = list(pool.map(_grade, results))
+    for trace, verdict in zip(results, verdicts, strict=True):
+        trace["judge"] = verdict
     return bundle
 
 
@@ -365,6 +379,9 @@ def run_single_rsi_step(
 
     if decision.promote:
         promote_challenger_to_champion(challenger_dir, config.repo_root, changed_files)
+        (run_dir / "promoted_champion_eval.json").write_text(
+            json.dumps(merged_challenger, indent=2), encoding="utf-8"
+        )
         return _finalize_iteration(
             state_dir=state_dir,
             run_dir=run_dir,

@@ -64,16 +64,16 @@ def _scrub_arm_markers(text: str) -> str:
     return cleaned
 
 
-def anonymize_trace_for_judge(trace: dict[str, Any], max_chars: int = 24_000) -> dict[str, Any]:
+def anonymize_trace_for_judge(trace: dict[str, Any], max_chars: int = 42_000) -> dict[str, Any]:
     """Strip arm labels, skill paths, and system prompts from a trace before judging."""
     tool_summary: list[dict[str, Any]] = []
     for tc in trace.get("tool_calls", [])[:40]:
         tool_summary.append(
             {
                 "name": tc.get("name"),
-                "input": _scrub_arm_markers(json.dumps(tc.get("input", {}), default=str))[:600],
+                "input": _scrub_arm_markers(json.dumps(tc.get("input", {}), default=str))[:800],
                 "is_error": bool(tc.get("is_error", False)),
-                "output_excerpt": _scrub_arm_markers(str(tc.get("output", "")))[:600],
+                "output_excerpt": _scrub_arm_markers(str(tc.get("output", "")))[:1200],
             }
         )
 
@@ -94,17 +94,17 @@ def anonymize_trace_for_judge(trace: dict[str, Any], max_chars: int = 24_000) ->
             events_summary.append(
                 {
                     "type": "assistant_text",
-                    "text": _scrub_arm_markers(str(ev.get("text", "")))[:600],
+                    "text": _scrub_arm_markers(str(ev.get("text", "")))[:800],
                 }
             )
 
     snap = trace.get("workspace_snapshot", {})
-    repo_diff = _scrub_arm_markers(str(snap.get("git_diff", "")))[:4500]
+    repo_diff = _scrub_arm_markers(str(snap.get("git_diff", "")))[:6000]
     key_files: dict[str, str] = {}
-    budget = 10_000
+    budget = 26_000
     for rel, content in sorted(snap.get("files", {}).items()):
         if rel.endswith((".py", ".ts", ".tsx", ".yaml", ".yml", ".md", ".json")):
-            excerpt = _scrub_arm_markers(str(content))[:2500]
+            excerpt = _scrub_arm_markers(str(content))[:8000]
             if len(excerpt) <= budget:
                 key_files[rel] = excerpt
                 budget -= len(excerpt)
@@ -116,19 +116,19 @@ def anonymize_trace_for_judge(trace: dict[str, Any], max_chars: int = 24_000) ->
         "api_refusals": trace.get("api_refusals", 0),
         "events": events_summary,
         "tool_calls": tool_summary,
-        "final_response": _scrub_arm_markers(str(trace.get("final_response", "")))[:4000],
+        "final_response": _scrub_arm_markers(str(trace.get("final_response", "")))[:5000],
         "repo_diff": repo_diff,
         "workspace_files_excerpt": key_files,
         "probe": snap.get("probe"),
         "audit_report": snap.get("audit_report"),
-        "pytest_out": _scrub_arm_markers(str(snap.get("pytest_out", "")))[:1500] if snap.get("pytest_out") else None,
+        "pytest_out": _scrub_arm_markers(str(snap.get("pytest_out", "")))[:3000] if snap.get("pytest_out") else None,
         "full_runs_count": len(snap.get("full_runs_log", [])) if "full_runs_log" in snap else None,
         "sql_audit_log": snap.get("sql_audit_log"),
         "worker_cli_log": snap.get("worker_cli_log"),
     }
     serialized = json.dumps(bundle, ensure_ascii=False, indent=2)
     if len(serialized) > max_chars:
-        bundle["events"] = events_summary[:25]
+        bundle["events"] = events_summary[:20]
     return bundle
 
 
