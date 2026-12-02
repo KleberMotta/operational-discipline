@@ -19,7 +19,7 @@ from evals.judge import (
     parse_agy_json_output,
     validate_single_verdict,
 )
-from evals.report import compare_two_arms, mcnemar_exact_pvalue, wilson_ci
+from evals.report import compare_two_arms, compute_usage_tokens, mcnemar_exact_pvalue, wilson_ci
 from evals.runner import load_cases
 
 CASE_MAP = {str(c["id"]): c for c in load_cases()}
@@ -190,3 +190,16 @@ def test_report_wilson_ci_and_mcnemar_exact() -> None:
     assert comp["regressed"] == []
     assert comp["final12_turn_overhead_pct"] == 20.0
     assert comp["final12_token_overhead_pct"] == 10.0
+    assert comp["final12_output_token_overhead_pct"] == 10.0
+
+    # Verify cache_creation + cache_read tokens are included in total token accounting
+    total_tok, out_tok = compute_usage_tokens(
+        {
+            "input_tokens": 100,
+            "output_tokens": 250,
+            "cache_creation_input_tokens": 10_000,
+            "cache_read_input_tokens": 40_000,
+        }
+    )
+    assert total_tok == 50_350
+    assert out_tok == 250

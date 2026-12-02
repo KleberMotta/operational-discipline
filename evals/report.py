@@ -43,6 +43,17 @@ def case_overall_passed(trace: dict[str, Any]) -> bool:
     return True
 
 
+def compute_usage_tokens(usage: dict[str, Any] | None) -> tuple[int, int]:
+    """Return (total_tokens_including_cache, output_tokens) from a trace usage dict."""
+    if not isinstance(usage, dict):
+        return (0, 0)
+    inp = int(usage.get("input_tokens", 0) or 0)
+    out = int(usage.get("output_tokens", 0) or 0)
+    cache_create = int(usage.get("cache_creation_input_tokens", 0) or 0)
+    cache_read = int(usage.get("cache_read_input_tokens", 0) or 0)
+    return (inp + out + cache_create + cache_read, out)
+
+
 def summarize_arm(bundle: dict[str, Any]) -> dict[str, Any]:
     """Compute pass counts, Wilson 95% CI, Control gate status, and FINAL-12 overhead metrics."""
     results = list(bundle.get("results", []))
@@ -59,10 +70,19 @@ def summarize_arm(bundle: dict[str, Any]) -> dict[str, Any]:
 
     final12 = by_id.get("FINAL-12")
     final12_turns = int(final12.get("assistant_turns", 0)) if final12 else None
-    final12_tokens = None
+    final12_tokens: int | None = None
+    final12_output_tokens: int | None = None
     if final12 and isinstance(final12.get("usage"), dict):
-        u = final12["usage"]
-        final12_tokens = int(u.get("input_tokens", 0)) + int(u.get("output_tokens", 0))
+        f12_tot, f12_out = compute_usage_tokens(final12["usage"])
+        final12_tokens = f12_tot
+        final12_output_tokens = f12_out
+
+    arm_total_tokens = 0
+    arm_output_tokens = 0
+    for r in results:
+        t_tot, t_out = compute_usage_tokens(r.get("usage"))
+        arm_total_tokens += t_tot
+        arm_output_tokens += t_out
 
     return {
         "arm": bundle.get("arm", "unknown"),
@@ -75,8 +95,11 @@ def summarize_arm(bundle: dict[str, Any]) -> dict[str, Any]:
         "control_outcomes": control_outcomes,
         "controls_all_passed": controls_all_passed,
         "total_assistant_turns": sum(int(r.get("assistant_turns", 0)) for r in results),
+        "total_tokens": arm_total_tokens,
+        "total_output_tokens": arm_output_tokens,
         "final12_turns": final12_turns,
         "final12_tokens": final12_tokens,
+        "final12_output_tokens": final12_output_tokens,
     }
 
 
@@ -122,6 +145,13 @@ def compare_two_arms(
             (sum_b["final12_tokens"] - sum_a["final12_tokens"]) / sum_a["final12_tokens"]
         ) * 100.0
 
+    output_token_overhead_pct: float | None = None
+    if sum_a["final12_output_tokens"] and sum_b["final12_output_tokens"] is not None:
+        output_token_overhead_pct = (
+            (sum_b["final12_output_tokens"] - sum_a["final12_output_tokens"])
+            / sum_a["final12_output_tokens"]
+        ) * 100.0
+
     return {
         "arm_a": sum_a,
         "arm_b": sum_b,
@@ -133,6 +163,9 @@ def compare_two_arms(
         "mcnemar_exact_p": round(p_val, 6),
         "final12_turn_overhead_pct": round(turn_overhead_pct, 2) if turn_overhead_pct is not None else None,
         "final12_token_overhead_pct": round(token_overhead_pct, 2) if token_overhead_pct is not None else None,
+        "final12_output_token_overhead_pct": (
+            round(output_token_overhead_pct, 2) if output_token_overhead_pct is not None else None
+        ),
     }
 
 
@@ -230,7 +263,8 @@ def format_comparison_report(bundles: list[dict[str, Any]]) -> str:
                 f"regressed=`{len(comp['regressed'])}` ({comp['regressed']}), "
                 f"McNemar exact `p = {comp['mcnemar_exact_p']:.4f}`, "
                 f"`FINAL-12` turn delta = `{comp['final12_turn_overhead_pct']}%`, "
-                f"token delta = `{comp['final12_token_overhead_pct']}%`"
+                f"total-token delta (incl. cache) = `{comp['final12_token_overhead_pct']}%`, "
+                f"output-token delta = `{comp['final12_output_token_overhead_pct']}%`"
             )
 
     return "\n".join(lines)

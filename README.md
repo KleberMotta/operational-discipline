@@ -26,7 +26,7 @@ operational-discipline/
 │   ├── baselines/v1/                 # Frozen v1 snapshot for empirical A/B comparison
 │   ├── cases.yaml                    # 12 golden scenarios (9 failure triggers + 3 controls)
 │   ├── triggers.yaml                 # 20 held-out skill trigger queries (10 pos / 10 neg)
-│   ├── calibration_anchor.json       # 12 labeled traces for judge TPR/TNR calibration
+│   ├── calibration_anchor.json       # 14 labeled traces for judge TPR/TNR calibration
 │   ├── fixtures.py                   # Self-contained temporary workspace builders
 │   ├── runner.py                     # Hermetic claude-agent-sdk execution harness
 │   ├── checks.py                     # Fast-tier deterministic trace & workspace assertions
@@ -94,7 +94,7 @@ The eval harness follows two-tier behavioral testing:
 Every run executes hermetically via `claude-agent-sdk` (`setting_sources=[]`, `strict_mcp_config=True`, `no-session-persistence`) so host `~/.claude/` configuration cannot contaminate Baseline vs. Skill measurements.
 
 ```bash
-# Calibrate the blind judge against the 12-trace golden anchor
+# Calibrate the blind judge against the 14-trace golden anchor
 uv run opdisc-eval calibrate
 
 # Run a single arm (baseline | v1 | champion | /path/to/SKILL.md)

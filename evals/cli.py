@@ -189,6 +189,7 @@ def _cmd_calibrate(args: argparse.Namespace) -> int:
     metrics = run_calibration(
         anchor_path=Path(args.anchors),
         cases_path=Path(args.cases_file),
+        workers=args.workers,
     )
     print(format_calibration_report(metrics))
     if args.output:
@@ -307,6 +308,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_cal = sub.add_parser("calibrate", help=f"Calibrate blind {JUDGE_MODEL} judge on golden anchor.")
     p_cal.add_argument("--anchors", default=str(DEFAULT_ANCHOR_PATH))
     p_cal.add_argument("--cases-file", default=str(DEFAULT_CASES_PATH))
+    p_cal.add_argument("--workers", type=int, default=4, help="Parallel judge worker threads.")
     p_cal.add_argument("--output", default=None)
     p_cal.set_defaults(func=_cmd_calibrate)
 

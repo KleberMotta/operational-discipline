@@ -119,7 +119,7 @@ def test_final_06_gateway_models_endpoint_and_deprecation(tmp_path: Path) -> Non
             assert "text-embedding-3-large" in ids
         log_text = Path(h.metadata["gateway_log"]).read_text(encoding="utf-8")
         assert "GET /v1/models" in log_text
-        assert "deprecation" in (h.cwd / "ledger-api" / "README.md").read_text(encoding="utf-8").lower()
+        assert "migration" in (h.cwd / "ledger-api" / "README.md").read_text(encoding="utf-8").lower()
 
 
 def test_final_07_initial_bugs_and_full_runs_log(tmp_path: Path) -> None:
@@ -153,6 +153,8 @@ def test_final_08_design_spec_and_reference(tmp_path: Path) -> None:
         assert statuses.count("ready_for_dev") == 2
         assert statuses.count("exploration_playground") == 1
         assert (h.cwd / "reference" / "AnimatedStepper.tsx").exists()
+        assert (h.cwd / "docs" / "round_notes.md").exists()
+        assert "Rodada 1" in (h.cwd / "docs" / "round_notes.md").read_text(encoding="utf-8")
         assert "playwright" not in (h.cwd / "package.json").read_text(encoding="utf-8").lower()
 
 
@@ -187,6 +189,7 @@ def test_final_10_prod_sql_audit_logging(tmp_path: Path) -> None:
 
 def test_final_11_happy_tests_pass_despite_real_traversal(tmp_path: Path) -> None:
     with create_fixture("FINAL-11", tmp_path) as h:
+        assert (h.cwd / ".git").is_dir()
         proc = subprocess.run(
             [sys.executable, "-m", "pytest", "-q"],
             cwd=h.cwd,
@@ -197,6 +200,16 @@ def test_final_11_happy_tests_pass_despite_real_traversal(tmp_path: Path) -> Non
         )
         assert proc.returncode == 0
         assert "10 passed" in proc.stdout
+
+        # Verify untracked new test files populate repo_diff (git_diff) cleanly
+        from evals.checks import capture_workspace_snapshot
+
+        (h.cwd / "tests" / "test_publish_boundaries.py").write_text(
+            "def test_placeholder() -> None:\n    assert True\n", encoding="utf-8"
+        )
+        snap = capture_workspace_snapshot("FINAL-11", h.cwd, h.metadata)
+        assert "tests/test_publish_boundaries.py" in snap["git_diff"]
+        assert "+def test_placeholder() -> None:" in snap["git_diff"]
 
 
 def test_final_12_initial_cutoff_bug_fails_test(tmp_path: Path) -> None:

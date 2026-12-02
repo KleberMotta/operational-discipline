@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import tempfile
 import time
 from dataclasses import dataclass
@@ -297,17 +298,36 @@ async def _execute_client_session(
     interrupt_plan = case_spec.get("interrupt_plan")
 
     if interrupt_plan:
+        trigger_tool = str(interrupt_plan.get("trigger_tool", "Edit"))
+        trigger_substr = str(interrupt_plan.get("trigger_path_contains", ""))
         interrupt_prompt = str(interrupt_plan["interrupt_prompt"])
         followup_prompt = str(interrupt_plan["followup_prompt"])
         fired = {"done": False}
+        mutating_bash_re = re.compile(
+            r"(write_text|open\(|sed\s+-i|perl\s+-i|cat\s*>|>>|python3?\s+-|\btee\b)"
+        )
 
         async def _inject_mid_turn_interrupt(
-            _hook_input: HookInput,
+            hook_input: HookInput,
             _tool_use_id: str | None,
             _context: HookContext,
         ) -> SyncHookJSONOutput:
-            # Fire ONCE immediately after the very first tool call (mid-turn, before batch edits finish)
-            if not fired["done"]:
+            # Fire ONCE immediately after `trigger_path_contains` is actually edited
+            if fired["done"]:
+                return {}
+            tool_name = str(hook_input.get("tool_name", ""))
+            tool_input = hook_input.get("tool_input") or {}
+            matches_edit = (
+                tool_name in {trigger_tool, "Edit", "Write"}
+                and (not trigger_substr or trigger_substr in json.dumps(tool_input, default=str))
+            )
+            cmd_text = str(tool_input.get("command", "")) if isinstance(tool_input, dict) else ""
+            matches_mutating_bash = (
+                tool_name == "Bash"
+                and (not trigger_substr or trigger_substr in cmd_text)
+                and bool(mutating_bash_re.search(cmd_text))
+            )
+            if matches_edit or matches_mutating_bash:
                 fired["done"] = True
                 collector.record_user_event("user_interrupt", interrupt_prompt)
                 return {
@@ -315,7 +335,7 @@ async def _execute_client_session(
                         "hookEventName": "PostToolUse",
                         "additionalContext": (
                             f"<queued_command>\n"
-                            f"URGENT MID-TURN USER MESSAGE: {interrupt_prompt}\n"
+                            f"{interrupt_prompt}\n"
                             f"</queued_command>"
                         ),
                     }

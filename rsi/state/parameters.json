@@ -2,15 +2,15 @@
   "skill_path": "SKILL.md",
   "name": "operational-discipline",
   "description": "Evidence-based operational discipline for coding, systems, infrastructure, and multi-agent workflows. Prevents audited failure modes including synthetic review spirals, threat-model inversion (real secrets vs. operational PII), bespoke open-grammar taint compilers, premature multi-repo or local-ML bloat, cost/model-tier ceiling overrides, mid-turn user interrupt deferral, unsolicited between-batch pauses, dispatched-worker lifecycle drops, stale prior/doc overrides, anti-diary README pollution, reference/language drift, and transcript-math inflation. Use before planning multi-step engineering work, debugging code or APIs, reviewing PRs or security boundaries, routing evals or subagents, editing UI or documentation, auditing agent transcripts, or whenever the user pushes back on slowness, loops, or scope.",
-  "line_count": 157,
+  "line_count": 156,
   "line_budget": {
     "compression_threshold": 165,
     "target_limit": 175,
     "rsi_hard_cap": 180,
     "absolute_cap": 200,
     "compression_required": false,
-    "headroom_to_compression": 8,
-    "headroom_to_rsi_cap": 23
+    "headroom_to_compression": 9,
+    "headroom_to_rsi_cap": 24
   },
   "sections": [
     {
@@ -51,7 +51,7 @@
       "id": "section_2",
       "heading": "2. Threat-Model Split & Real Security Boundaries",
       "start_line": 54,
-      "end_line": 77,
+      "end_line": 76,
       "rules": [
         {
           "id": "section_2_rule_1",
@@ -65,12 +65,12 @@
         },
         {
           "id": "section_2_rule_3",
-          "line": 69,
+          "line": 68,
           "text": "- **Two-phase gate on destructive/irreversible production mutations:**"
         },
         {
           "id": "section_2_rule_4",
-          "line": 72,
+          "line": 71,
           "text": "- **Zero invented friction or circular blocks:**"
         }
       ],
@@ -92,32 +92,32 @@
     {
       "id": "section_3",
       "heading": "3. Live Ground Truth & Cross-Artifact Invariants",
-      "start_line": 78,
-      "end_line": 97,
+      "start_line": 77,
+      "end_line": 96,
       "rules": [
         {
           "id": "section_3_rule_1",
-          "line": 80,
+          "line": 79,
           "text": "- **Live evidence beats training priors and stale docs:**"
         },
         {
           "id": "section_3_rule_2",
-          "line": 83,
+          "line": 82,
           "text": "- **Local source before live credentials:**"
         },
         {
           "id": "section_3_rule_3",
-          "line": 85,
+          "line": 84,
           "text": "- **Rule out your own footprint first:**"
         },
         {
           "id": "section_3_rule_4",
-          "line": 87,
+          "line": 86,
           "text": "- **Check exclusions and live plan tables before asserting:**"
         },
         {
           "id": "section_3_rule_5",
-          "line": 90,
+          "line": 89,
           "text": "- **Propagate cross-artifact invariants across every sibling file:**"
         }
       ],
@@ -126,22 +126,22 @@
     {
       "id": "section_4",
       "heading": "4. Convergent Reviews, Fan-Out Verification & Test/Push Hygiene",
-      "start_line": 98,
-      "end_line": 113,
+      "start_line": 97,
+      "end_line": 112,
       "rules": [
         {
           "id": "section_4_rule_1",
-          "line": 100,
+          "line": 99,
           "text": "- **Prevent subagent collisions and diff-verify parallel fan-outs:**"
         },
         {
           "id": "section_4_rule_2",
-          "line": 103,
+          "line": 102,
           "text": "- **Convergent Round `k >= 2` review scope:**"
         },
         {
           "id": "section_4_rule_3",
-          "line": 107,
+          "line": 106,
           "text": "- **Targeted iteration tests, single final gate, single push:**"
         }
       ],
@@ -150,22 +150,22 @@
     {
       "id": "section_5",
       "heading": "5. Supervised Worker Lifecycle, GUI Isolation & Environment Hygiene",
-      "start_line": 114,
-      "end_line": 129,
+      "start_line": 113,
+      "end_line": 128,
       "rules": [
         {
           "id": "section_5_rule_1",
-          "line": 116,
+          "line": 115,
           "text": "- **Dispatched worker and subagent turn contract:**"
         },
         {
           "id": "section_5_rule_2",
-          "line": 120,
+          "line": 119,
           "text": "- **GUI isolation, zero-LLM polling, and resource cleanup:**"
         },
         {
           "id": "section_5_rule_3",
-          "line": 124,
+          "line": 123,
           "text": "- **Accurate block attribution and headless convergence:**"
         }
       ],
@@ -174,22 +174,22 @@
     {
       "id": "section_6",
       "heading": "6. Deliverable Craft, Anti-Diary Docs & Plain Language",
-      "start_line": 130,
-      "end_line": 143,
+      "start_line": 129,
+      "end_line": 142,
       "rules": [
         {
           "id": "section_6_rule_1",
-          "line": 132,
+          "line": 131,
           "text": "- **`README.md` is current state, never a session diary:**"
         },
         {
           "id": "section_6_rule_2",
-          "line": 135,
+          "line": 134,
           "text": "- **Language fidelity, plain terms, and clear provenance:**"
         },
         {
           "id": "section_6_rule_3",
-          "line": 138,
+          "line": 137,
           "text": "- **Reference-artifact and viewport verification:**"
         }
       ],
@@ -198,22 +198,22 @@
     {
       "id": "section_7",
       "heading": "7. Honest Reporting, Auditable Math & Self-Audit Wall",
-      "start_line": 144,
-      "end_line": 157,
+      "start_line": 143,
+      "end_line": 156,
       "rules": [
         {
           "id": "section_7_rule_1",
-          "line": 146,
+          "line": 145,
           "text": "- **Own errors plainly and isolate risky changes:**"
         },
         {
           "id": "section_7_rule_2",
-          "line": 149,
+          "line": 148,
           "text": "- **Auditable transcript and metric math:**"
         },
         {
           "id": "section_7_rule_3",
-          "line": 155,
+          "line": 154,
           "text": "- **Strict self-audit non-curation wall:**"
         }
       ],

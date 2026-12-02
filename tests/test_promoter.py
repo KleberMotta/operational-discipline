@@ -87,6 +87,27 @@ def test_promoter_vetoes_control_failure_regression_and_overhead() -> None:
     dec_flaky = evaluate_promotion(champion_eval=champ, challenger_eval=chall_ok, confirmation_runs=flaky_confirm)
     assert dec_flaky.promote is False
 
+    # 5. Cache tokens included in FINAL-12 token overhead -> > +25% cache inflation vetoes promotion
+    base_cached = _bundle({"FINAL-12": True}, f12_turns=4, f12_tokens=500)
+    base_cached["results"][0]["usage"].update(
+        {"cache_creation_input_tokens": 5000, "cache_read_input_tokens": 5000}
+    )
+    chall_cached = _bundle(
+        {"FINAL-01": True, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True},
+        f12_turns=4,
+        f12_tokens=500,
+    )
+    for res in chall_cached["results"]:
+        if res["case_id"] == "FINAL-12":
+            res["usage"].update(
+                {"cache_creation_input_tokens": 12000, "cache_read_input_tokens": 5000}
+            )
+    dec_cache = evaluate_promotion(
+        champion_eval=champ, challenger_eval=chall_cached, baseline_eval=base_cached
+    )
+    assert dec_cache.promote is False
+    assert any("token overhead" in r for r in dec_cache.reasons)
+
 
 def test_promote_challenger_enforces_audit_independence_wall(tmp_path: Path) -> None:
     chall_dir = tmp_path / "challenger"

@@ -270,9 +270,10 @@ def parse_transcript_corpus(
                 content = msg.get("content") if isinstance(msg, dict) else rec.get("content")
                 tool_errors = _extract_tool_errors(content)
                 if tool_errors and preceding_model == target_model:
-                    streak = tool_error_streak_by_session.get(session_id, 0) + len(tool_errors)
+                    prev_streak = tool_error_streak_by_session.get(session_id, 0)
+                    streak = prev_streak + len(tool_errors)
                     tool_error_streak_by_session[session_id] = streak
-                    if streak == 3:
+                    if prev_streak < 3 <= streak:
                         err_text = str(tool_errors[0].get("content", ""))[:300]
                         signals.append(
                             FrictionSignal(

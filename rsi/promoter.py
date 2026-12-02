@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from evals.report import CONTROL_CASE_IDS, case_overall_passed
+from evals.report import CONTROL_CASE_IDS, case_overall_passed, compute_usage_tokens
 from rsi.preflight import is_allowed_mutation_path
 
 
@@ -136,17 +136,15 @@ def evaluate_promotion(
                     reasons.append(
                         f"FINAL-12 turn overhead +{turn_pct:.1f}% exceeds +{max_final12_overhead_pct:.1f}%"
                     )
-            base_u = base_f12.get("usage") or {}
-            chall_u = chall_f12.get("usage") or {}
-            base_toks = int(base_u.get("input_tokens", 0)) + int(base_u.get("output_tokens", 0))
-            chall_toks = int(chall_u.get("input_tokens", 0)) + int(chall_u.get("output_tokens", 0))
+            base_toks, _ = compute_usage_tokens(base_f12.get("usage"))
+            chall_toks, _ = compute_usage_tokens(chall_f12.get("usage"))
             if base_toks > 0:
                 tok_pct = ((chall_toks - base_toks) / base_toks) * 100.0
                 if overhead_pct is None or tok_pct > overhead_pct:
                     overhead_pct = round(tok_pct, 2)
                 if tok_pct > max_final12_overhead_pct:
                     reasons.append(
-                        f"FINAL-12 token overhead +{tok_pct:.1f}% exceeds +{max_final12_overhead_pct:.1f}%"
+                        f"FINAL-12 total token overhead +{tok_pct:.1f}% exceeds +{max_final12_overhead_pct:.1f}%"
                     )
 
     promote = len(reasons) == 0 and control_pass_rate == 1.0

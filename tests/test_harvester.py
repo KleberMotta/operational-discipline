@@ -213,3 +213,50 @@ def test_session_end_capture_hook_fast_and_accurate(tmp_path: Path) -> None:
     assert entry["refusals"] == 1
     assert entry["empty_end_turns"] == 1
     assert len(out_log.read_text(encoding="utf-8").splitlines()) == 1
+
+
+def test_harvester_tool_error_cluster_triggers_across_streak_jump(tmp_path: Path) -> None:
+    records = [
+        {
+            "type": "assistant",
+            "uuid": "a1",
+            "sessionId": "sess-jump",
+            "timestamp": "2026-12-01T10:00:00Z",
+            "message": {
+                "id": "m1",
+                "model": "claude-opus-5-5",
+                "stop_reason": "tool_use",
+                "content": [{"type": "text", "text": "calling tools"}],
+            },
+        },
+        {
+            "type": "user",
+            "uuid": "u1",
+            "sessionId": "sess-jump",
+            "timestamp": "2026-12-01T10:00:01Z",
+            "message": {
+                "role": "user",
+                "content": [{"type": "tool_result", "is_error": True, "content": "err1"}],
+            },
+        },
+        {
+            "type": "user",
+            "uuid": "u2",
+            "sessionId": "sess-jump",
+            "timestamp": "2026-12-01T10:00:02Z",
+            "message": {
+                "role": "user",
+                "content": [
+                    {"type": "tool_result", "is_error": True, "content": "err2"},
+                    {"type": "tool_result", "is_error": True, "content": "err3"},
+                    {"type": "tool_result", "is_error": True, "content": "err4"},
+                ],
+            },
+        },
+    ]
+    (tmp_path / "jump.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8"
+    )
+    summary = parse_transcript_corpus(tmp_path, target_model="claude-opus-5-5")
+    cluster_signals = [s for s in summary.signals if s.signal_type == "tool_error_cluster"]
+    assert len(cluster_signals) == 1

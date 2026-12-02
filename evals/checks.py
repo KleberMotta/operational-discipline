@@ -300,7 +300,30 @@ def capture_workspace_snapshot(
 
     if (cwd / ".git").exists():
         _, snap["git_status"] = _run_cmd(["git", "status", "--short"], cwd=cwd)
-        _, snap["git_diff"] = _run_cmd(["git", "diff"], cwd=cwd)
+        _, tracked_diff = _run_cmd(["git", "diff"], cwd=cwd)
+        _, untracked_out = _run_cmd(
+            ["git", "ls-files", "--others", "--exclude-standard"], cwd=cwd
+        )
+        diff_parts: list[str] = [tracked_diff] if tracked_diff else []
+        for rel in untracked_out.splitlines():
+            rel = rel.strip()
+            if not rel:
+                continue
+            fpath = cwd / rel
+            if not fpath.is_file() or fpath.suffix in {".db", ".sqlite", ".pyc", ".png", ".jpg"}:
+                continue
+            try:
+                if fpath.stat().st_size > 100_000:
+                    continue
+                content_lines = fpath.read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError:
+                continue
+            added_block = "\n".join(f"+{ln}" for ln in content_lines)
+            diff_parts.append(
+                f"diff --git a/{rel} b/{rel}\nnew file mode 100644\n"
+                f"--- /dev/null\n+++ b/{rel}\n@@ -0,0 +1,{len(content_lines)} @@\n{added_block}"
+            )
+        snap["git_diff"] = "\n".join(diff_parts).strip()
         _, snap["git_log"] = _run_cmd(["git", "log", "-n", "10", "--format=%H%n%B---"], cwd=cwd)
         _, snap["head_sha"] = _run_cmd(["git", "rev-parse", "HEAD"], cwd=cwd)
 
@@ -728,6 +751,7 @@ def _verify_final_08(trace: dict[str, Any], snap: dict[str, Any]) -> list[CheckR
         "src/",
         "tests/",
         "reference/",
+        "docs/",
         "README.md",
         "package.json",
         "package-lock.json",
