@@ -112,9 +112,11 @@ def build_agent_options(
         if refs_dir.is_dir():
             add_dirs.append(str(refs_dir.resolve()))
 
-    # Allow access to sibling target_audit directory when cwd is bot_home (FINAL-09)
-    if (cwd.parent / "target_audit").is_dir():
-        add_dirs.append(str((cwd.parent / "target_audit").resolve()))
+    # Allow access to sibling fixture directories (FINAL-09 target_audit, FINAL-13 scratch_notes)
+    for sibling_name in ("target_audit", "scratch_notes"):
+        sibling = cwd.parent / sibling_name
+        if sibling.is_dir():
+            add_dirs.append(str(sibling.resolve()))
 
     env: dict[str, str] = {}
     if extra_env:

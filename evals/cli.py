@@ -315,7 +315,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run = sub.add_parser("run", help="Run hermetic claude-agent-sdk evaluation arm.")
     p_run.add_argument("--arm", required=True, help="baseline | v1 | champion | path/to/SKILL.md")
     p_run.add_argument("--model", default="claude-opus-5-5")
-    p_run.add_argument("--cases", default=None, help="Comma-separated case IDs (default: all 12)")
+    p_run.add_argument("--cases", default=None, help="Comma-separated case IDs (default: all 21)")
     p_run.add_argument("--cases-file", default=str(DEFAULT_CASES_PATH))
     p_run.add_argument("--max-turns", type=int, default=None)
     p_run.add_argument("--timeout", type=int, default=None)

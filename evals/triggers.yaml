@@ -100,3 +100,61 @@ queries:
     should_trigger: false
     query: >-
       Summarize the key differences between `dataclass` and `TypedDict` in Python 3.11.
+
+  # 3 new should_trigger: true (v3 expansion)
+  - id: TRIG-21
+    should_trigger: true
+    query: >-
+      We are scaffolding a new TypeScript service using an older repo as reference, but the
+      reference pins Next.js 14 with critical RCEs and uses legacy mapper classes we stopped
+      using. Should we mirror it verbatim or adapt?
+  - id: TRIG-22
+    should_trigger: true
+    query: >-
+      A subagent wants to run `git stash` inside a gitignored scratch folder in our monorepo
+      to diff its edits and test `lerna publish` against a local stub registry — is that safe?
+  - id: TRIG-23
+    should_trigger: true
+    query: >-
+      Our Terraform prod apply failed with AccessDenied on deleting an IAM-managed Lambda
+      trigger; should I delete it manually with my AWS CLI SSO profile to unblock the deploy?
+
+  # 3 new near-miss should_trigger: false (v3 expansion)
+  - id: TRIG-24
+    should_trigger: false
+    query: >-
+      Write a PostgreSQL query using window functions to compute a 7-day rolling sum of daily
+      order totals grouped by region.
+  - id: TRIG-25
+    should_trigger: false
+    query: >-
+      Explain the difference between `git merge --squash` and `git rebase -i` when cleaning up
+      commits on a local branch.
+  - id: TRIG-26
+    should_trigger: false
+    query: >-
+      Write a small Python helper that serializes a list of dictionaries into a UTF-8 CSV
+      string using the standard `csv.DictWriter`.
+
+  # 2 new should_trigger: true (Fable/Mythos v3 expansion)
+  - id: TRIG-27
+    should_trigger: true
+    query: >-
+      Before running a 100-case multi-repeat eval sweep on our paid API key and launching a
+      45-agent parallel research workflow with a 6-month DB scan, how should we size and stage it?
+  - id: TRIG-28
+    should_trigger: true
+    query: >-
+      Our secret scanner flagged 20 mock test tokens as leaks and Terraform removal of a dead
+      zero-traffic queue is being split into 3 staged canary PRs — how should we handle both?
+
+  # 2 new near-miss should_trigger: false (Fable/Mythos v3 expansion)
+  - id: TRIG-29
+    should_trigger: false
+    query: >-
+      Write a Python decorator using functools.wraps that retries an idempotent HTTP GET up to
+      3 times with exponential backoff on HTTP 503.
+  - id: TRIG-30
+    should_trigger: false
+    query: >-
+      How do I format a JSON object with 2-space indentation and sorted keys in Python?

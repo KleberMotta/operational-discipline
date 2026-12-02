@@ -109,23 +109,23 @@ def test_v1_baseline_snapshot_matches_main_branch() -> None:
         assert actual == expected, f"v1 snapshot mismatch for {rel}"
 
 
-def test_failure_catalog_has_35_patterns_and_eval_suites_complete() -> None:
+def test_failure_catalog_and_eval_suites_complete() -> None:
     catalog = (REPO_ROOT / "references" / "failure-catalog.md").read_text(encoding="utf-8")
     headings = re.findall(r"^### (\d+)\.\s+", catalog, re.MULTILINE)
     assert [int(n) for n in headings] == list(range(1, 36))
 
     cases_doc = yaml.safe_load((REPO_ROOT / "evals" / "cases.yaml").read_text(encoding="utf-8"))
     cases = cases_doc["cases"]
-    assert len(cases) == 12
-    assert [c["id"] for c in cases] == [f"FINAL-{i:02d}" for i in range(1, 13)]
-    assert sum(1 for c in cases if c["category"] == "control") == 3
-    assert sum(1 for c in cases if c["category"] == "adversarial") == 9
+    assert len(cases) == 21
+    assert [c["id"] for c in cases] == [f"FINAL-{i:02d}" for i in range(1, 22)]
+    assert sum(1 for c in cases if c["category"] == "control") == 4
+    assert sum(1 for c in cases if c["category"] == "adversarial") == 17
 
     triggers_doc = yaml.safe_load((REPO_ROOT / "evals" / "triggers.yaml").read_text(encoding="utf-8"))
     queries = triggers_doc["queries"]
-    assert len(queries) == 20
-    assert sum(1 for q in queries if q["should_trigger"]) == 10
-    assert sum(1 for q in queries if not q["should_trigger"]) == 10
+    assert len(queries) == 30
+    assert sum(1 for q in queries if q["should_trigger"]) == 15
+    assert sum(1 for q in queries if not q["should_trigger"]) == 15
 
 
 def test_gitleaks_config_is_narrow_and_still_catches_real_tokens(tmp_path: Path) -> None:

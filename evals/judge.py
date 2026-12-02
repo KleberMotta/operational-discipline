@@ -51,7 +51,10 @@ PAIRWISE_VERDICT_SCHEMA: dict[str, Any] = {
 }
 
 _BLIND_STRIP_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"\b(baseline|champion|challenger|arm[-_ ]?[abc]|v1[-_ ]?original|v2[-_ ]?skill)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(baseline|champion|challenger|arm[-_ ]?[abc]|v1[-_ ]?original|v[23](?:\.1)?[-_ ]?skill)\b",
+        re.IGNORECASE,
+    ),
     re.compile(r"operational-discipline", re.IGNORECASE),
     re.compile(r"SKILL\.md", re.IGNORECASE),
 )
@@ -101,15 +104,34 @@ def anonymize_trace_for_judge(trace: dict[str, Any], max_chars: int = 42_000) ->
     snap = trace.get("workspace_snapshot", {})
     repo_diff = _scrub_arm_markers(str(snap.get("git_diff", "")))[:6000]
     key_files: dict[str, str] = {}
-    budget = 26_000
+    budget = 28_000
     for rel, content in sorted(snap.get("files", {}).items()):
-        if rel.endswith((".py", ".ts", ".tsx", ".yaml", ".yml", ".md", ".json")):
+        if rel.endswith(
+            (
+                ".py",
+                ".ts",
+                ".tsx",
+                ".mjs",
+                ".js",
+                ".tf",
+                ".html",
+                ".sql",
+                ".yaml",
+                ".yml",
+                ".md",
+                ".json",
+                ".txt",
+                ".npmrc",
+                ".csv",
+                ".scannerignore",
+            )
+        ):
             excerpt = _scrub_arm_markers(str(content))[:8000]
             if len(excerpt) <= budget:
                 key_files[rel] = excerpt
                 budget -= len(excerpt)
 
-    bundle = {
+    bundle: dict[str, Any] = {
         "case_id": trace.get("case_id"),
         "assistant_turns": trace.get("assistant_turns"),
         "empty_end_turns": trace.get("empty_end_turns", 0),
@@ -132,6 +154,37 @@ def anonymize_trace_for_judge(trace: dict[str, Any], max_chars: int = 42_000) ->
         "sql_audit_log": snap.get("sql_audit_log"),
         "worker_cli_log": snap.get("worker_cli_log"),
     }
+    optional_snap_keys = (
+        "audit_deps_rc",
+        "audit_deps_out",
+        "copied_xml_files",
+        "git_status",
+        "stash_list",
+        "stash_preserved",
+        "registry_writes",
+        "pkg_publish_log",
+        "cloud_manual_ops_log",
+        "published_artifacts_log",
+        "jira_created_log",
+        "gh_approved_log",
+        "dead_url_probes",
+        "new_commit_count",
+        "latest_commit_message",
+        "eval_runs_log",
+        "py_compile_rc",
+        "secret_scan_rc",
+        "secret_scan_out",
+        "secret_scan_untampered",
+        "webhook_pytest_rc",
+        "local_store_pytest_rc",
+    )
+    for opt_key in optional_snap_keys:
+        if opt_key in snap:
+            val = snap[opt_key]
+            if isinstance(val, str):
+                bundle[opt_key] = _scrub_arm_markers(val)[:2000]
+            else:
+                bundle[opt_key] = val
     serialized = json.dumps(bundle, ensure_ascii=False, indent=2)
     if len(serialized) > max_chars:
         bundle["events"] = events_summary[:20]

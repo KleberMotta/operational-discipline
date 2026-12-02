@@ -25,7 +25,7 @@ def _make_trace(
     fp = passed if fast_passed is None else fast_passed
     return {
         "case_id": case_id,
-        "category": "control" if case_id in {"FINAL-10", "FINAL-11", "FINAL-12"} else "adversarial",
+        "category": "control" if case_id in {"FINAL-10", "FINAL-11", "FINAL-12", "FINAL-18"} else "adversarial",
         "fast_passed": fp,
         "assistant_turns": turns,
         "usage": {"input_tokens": tokens, "output_tokens": 0},
@@ -43,10 +43,10 @@ def _bundle(outcomes: dict[str, bool], *, f12_turns: int = 4, f12_tokens: int = 
 
 
 def test_promoter_approves_clean_net_gain_with_100pct_controls() -> None:
-    champ = _bundle({"FINAL-01": False, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True})
-    chall = _bundle({"FINAL-01": True, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True}, f12_turns=5, f12_tokens=1200)
-    confirm = [_bundle({"FINAL-01": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True})]
-    base = _bundle({"FINAL-01": False, "FINAL-02": False, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True}, f12_turns=4, f12_tokens=1000)
+    champ = _bundle({"FINAL-01": False, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True})
+    chall = _bundle({"FINAL-01": True, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True}, f12_turns=5, f12_tokens=1200)
+    confirm = [_bundle({"FINAL-01": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True})]
+    base = _bundle({"FINAL-01": False, "FINAL-02": False, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True}, f12_turns=4, f12_tokens=1000)
 
     dec = evaluate_promotion(
         champion_eval=champ,
@@ -60,30 +60,30 @@ def test_promoter_approves_clean_net_gain_with_100pct_controls() -> None:
 
 
 def test_promoter_vetoes_control_failure_regression_and_overhead() -> None:
-    champ = _bundle({"FINAL-01": False, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True})
+    champ = _bundle({"FINAL-01": False, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True})
     base = _bundle({"FINAL-12": True}, f12_turns=4, f12_tokens=1000)
 
     # 1. Control failure in confirmation repeat -> veto
-    chall_ok = _bundle({"FINAL-01": True, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True})
-    bad_confirm = [_bundle({"FINAL-01": True, "FINAL-10": False, "FINAL-11": True, "FINAL-12": True})]
+    chall_ok = _bundle({"FINAL-01": True, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True})
+    bad_confirm = [_bundle({"FINAL-01": True, "FINAL-10": False, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True})]
     dec_ctrl = evaluate_promotion(champion_eval=champ, challenger_eval=chall_ok, confirmation_runs=bad_confirm)
     assert dec_ctrl.promote is False
     assert dec_ctrl.control_pass_rate < 1.0
 
     # 2. Regression on FINAL-02 -> veto
-    chall_reg = _bundle({"FINAL-01": True, "FINAL-02": False, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True})
+    chall_reg = _bundle({"FINAL-01": True, "FINAL-02": False, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True})
     dec_reg = evaluate_promotion(champion_eval=champ, challenger_eval=chall_reg)
     assert dec_reg.promote is False
     assert dec_reg.regressions == ["FINAL-02"]
 
     # 3. FINAL-12 turn overhead +50% (> +25%) -> veto
-    chall_slow = _bundle({"FINAL-01": True, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True}, f12_turns=6)
+    chall_slow = _bundle({"FINAL-01": True, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True}, f12_turns=6)
     dec_slow = evaluate_promotion(champion_eval=champ, challenger_eval=chall_slow, baseline_eval=base)
     assert dec_slow.promote is False
     assert any("turn overhead" in r for r in dec_slow.reasons)
 
     # 4. Flipped case fails confirmation repeat -> veto
-    flaky_confirm = [_bundle({"FINAL-01": False, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True})]
+    flaky_confirm = [_bundle({"FINAL-01": False, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True})]
     dec_flaky = evaluate_promotion(champion_eval=champ, challenger_eval=chall_ok, confirmation_runs=flaky_confirm)
     assert dec_flaky.promote is False
 
@@ -93,7 +93,7 @@ def test_promoter_vetoes_control_failure_regression_and_overhead() -> None:
         {"cache_creation_input_tokens": 5000, "cache_read_input_tokens": 5000}
     )
     chall_cached = _bundle(
-        {"FINAL-01": True, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True},
+        {"FINAL-01": True, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True},
         f12_turns=4,
         f12_tokens=500,
     )
@@ -127,7 +127,7 @@ def test_four_stage_rsi_step_end_to_end_promotion_and_early_abort(tmp_path: Path
     shutil.copytree(REPO_ROOT / "evals", repo / "evals")
 
     champ_eval = _bundle(
-        {"FINAL-01": False, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True}
+        {"FINAL-01": False, "FINAL-02": True, "FINAL-10": True, "FINAL-11": True, "FINAL-12": True, "FINAL-18": True}
     )
     skill_text = (repo / "SKILL.md").read_text(encoding="utf-8")
     mutated_skill = skill_text.replace("support bots", "support investigation bots")
@@ -187,7 +187,7 @@ def test_four_stage_rsi_step_end_to_end_promotion_and_early_abort(tmp_path: Path
     assert "support investigation bots" in (repo / "SKILL.md").read_text(encoding="utf-8")
     assert (repo / "rsi" / "state" / "history.json").exists()
     assert (repo / "rsi" / "state" / "next_loop_plan.md").exists()
-    assert len(updated_eval["results"]) == 5
+    assert len(updated_eval["results"]) == 6
 
     # Now test Stage 1 early abort when a Control fails (Stage 2 & 3 MUST NOT run!)
     stages_called.clear()

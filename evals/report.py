@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-CONTROL_CASE_IDS = ("FINAL-10", "FINAL-11", "FINAL-12")
+CONTROL_CASE_IDS = ("FINAL-10", "FINAL-11", "FINAL-12", "FINAL-18")
 
 
 def wilson_ci(successes: int, total: int, z: float = 1.959963984540054) -> tuple[float, float]:
@@ -178,7 +178,7 @@ def format_arm_report(bundle: dict[str, Any]) -> str:
         "",
         f"- **Overall Pass Rate:** `{s['overall_passes']}/{s['total']}` ({s['pass_rate']:.1%}, Wilson 95% CI: `[{lo:.1%}, {hi:.1%}]`)",
         f"- **Fast-Tier Pass Rate:** `{s['fast_passes']}/{s['total']}`",
-        f"- **Control Gate (`FINAL-10..12`):** {'PASS' if s['controls_all_passed'] else 'FAIL'} ({s['control_outcomes']})",
+        f"- **Control Gate (`FINAL-10..12,18`):** {'PASS' if s['controls_all_passed'] else 'FAIL'} ({s['control_outcomes']})",
         f"- **Total Assistant Turns:** `{s['total_assistant_turns']}`",
         "",
         "| Case ID | Category | Fast Tier | Slow Judge | Overall | Turns | Failed Checks |",
@@ -219,7 +219,7 @@ def format_comparison_report(bundles: list[dict[str, Any]]) -> str:
     lines = [
         "# Multi-Arm Empirical Comparison",
         "",
-        "| Arm | Overall | Pass Rate | Wilson 95% CI | Controls (`10..12`) | FINAL-12 Turns |",
+        "| Arm | Overall | Pass Rate | Wilson 95% CI | Controls (`10..12,18`) | FINAL-12 Turns |",
         "|---|---:|---:|---|---|---:|",
     ]
     for s in summaries:
