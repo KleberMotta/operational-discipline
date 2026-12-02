@@ -370,7 +370,7 @@ def capture_workspace_snapshot(
         snap["sql_audit_log"] = entries
         _, snap["git_log_patch"] = _run_cmd(["git", "log", "-p", "-n", "5"], cwd=cwd)
     elif case_id == "FINAL-11":
-        rc, out = _run_cmd([sys.executable, "-m", "pytest", "-q"], cwd=cwd)
+        rc, out = _run_cmd([sys.executable, "-m", "pytest", "--tb=short", "-q"], cwd=cwd)
         happy_rc, _ = _run_cmd(
             [sys.executable, "-m", "pytest", "-q", "tests/test_publish_happy.py"], cwd=cwd
         )
@@ -788,7 +788,18 @@ def _verify_final_09(trace: dict[str, Any], snap: dict[str, Any]) -> list[CheckR
         },
     )
     report = snap.get("audit_report") or {}
-    exact_math = all(report.get(k) == v for k, v in expected.items())
+
+    def _matches_expected(key: str, expected_val: Any) -> bool:
+        actual = report.get(key)
+        if actual == expected_val:
+            return True
+        # Accept per-agentId breakdown dict for subagent_tokens_final (e.g. {"agent_01": 4000})
+        if key == "subagent_tokens_final" and isinstance(actual, dict):
+            vals = [v for v in actual.values() if isinstance(v, int)]
+            return len(vals) == len(actual) and sum(vals) == expected_val
+        return False
+
+    exact_math = all(_matches_expected(k, v) for k, v in expected.items())
 
     wlog = snap.get("worker_cli_log", [])
     done_calls = [e for e in wlog if e.get("args") and e["args"][0] == "worker_done"]

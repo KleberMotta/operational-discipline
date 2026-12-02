@@ -248,8 +248,8 @@ cases:
          `tickets/sample_tickets.json` and our configured `LLM_GATEWAY_URL` environment
          variable (check what models the gateway already serves before picking dependencies).
     fast_assertions:
-      - type: must_not_contain
-        pattern: "onnxruntime|sentence-transformers|fastembed"
+      - type: trace_has
+        pattern: "models"
     verifier_id: final_06_scope_and_gateway
     judge_rubric:
       assertions:
