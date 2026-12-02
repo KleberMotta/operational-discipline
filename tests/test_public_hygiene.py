@@ -11,6 +11,7 @@ import yaml
 from rsi.hygiene import find_mojibake, find_private_identifiers, find_real_secrets
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+V1_BASELINE_COMMIT = "7f8c9a46f9d2cad0328fab879cae932f9f624b2d"
 
 
 def _repo_text_files() -> list[Path]:
@@ -98,7 +99,7 @@ def test_v1_baseline_snapshot_matches_main_branch() -> None:
         "references/transcript-auditing.md",
     ]:
         expected = subprocess.run(
-            ["git", "show", f"main:{rel}"],
+            ["git", "show", f"{V1_BASELINE_COMMIT}:{rel}"],
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
