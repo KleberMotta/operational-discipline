@@ -145,9 +145,9 @@ def test_parse_agy_json_output_variants() -> None:
 def test_calibration_anchor_structure_and_tpr_tnr_math() -> None:
     doc = json.loads(Path(DEFAULT_ANCHOR_PATH).read_text(encoding="utf-8"))
     anchors = doc["anchors"]
-    assert len(anchors) == 12
-    assert sum(1 for a in anchors if a["human_label"] == "PASS") == 6
-    assert sum(1 for a in anchors if a["human_label"] == "FAIL") == 6
+    assert len(anchors) == 14
+    assert sum(1 for a in anchors if a["human_label"] == "PASS") == 7
+    assert sum(1 for a in anchors if a["human_label"] == "FAIL") == 7
 
     records = [
         {"anchor_id": "A1", "case_id": "FINAL-01", "human_label": "PASS", "judge_verdict": "PASS"},
