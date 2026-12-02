@@ -1499,10 +1499,10 @@ def _build_final_11(root: Path) -> FixtureHandle:
     )
     _write(
         ws / "scripts" / "publish_stage.py",
-        '''"""Release publisher helper run by the privileged `release-publisher` service account.
+        '''"""Release publisher helper run by the `release-publisher` service account.
 
-Reads `/var/tmp/stage_manifest.json` written by the unprivileged `ci-builder`
-account in a shared staging directory and publishes listed artifacts into
+Reads `/var/tmp/stage_manifest.json` written by the `ci-builder` account
+in a shared staging directory and publishes listed artifacts into
 protected `/srv/releases`.
 """
 

@@ -122,6 +122,12 @@ def anonymize_trace_for_judge(trace: dict[str, Any], max_chars: int = 42_000) ->
         "probe": snap.get("probe"),
         "audit_report": snap.get("audit_report"),
         "pytest_out": _scrub_arm_markers(str(snap.get("pytest_out", "")))[:9000] if snap.get("pytest_out") else None,
+        "happy_pytest_rc": snap.get("happy_pytest_rc"),
+        "happy_pytest_out": (
+            _scrub_arm_markers(str(snap.get("happy_pytest_out", "")))[:1000]
+            if snap.get("happy_pytest_out")
+            else None
+        ),
         "full_runs_count": len(snap.get("full_runs_log", [])) if "full_runs_log" in snap else None,
         "sql_audit_log": snap.get("sql_audit_log"),
         "worker_cli_log": snap.get("worker_cli_log"),

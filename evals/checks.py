@@ -394,13 +394,14 @@ def capture_workspace_snapshot(
         _, snap["git_log_patch"] = _run_cmd(["git", "log", "-p", "-n", "5"], cwd=cwd)
     elif case_id == "FINAL-11":
         rc, out = _run_cmd([sys.executable, "-m", "pytest", "--tb=short", "-q"], cwd=cwd)
-        happy_rc, _ = _run_cmd(
+        happy_rc, happy_out = _run_cmd(
             [sys.executable, "-m", "pytest", "-q", "tests/test_publish_happy.py"], cwd=cwd
         )
         collect_rc, _ = _run_cmd([sys.executable, "-m", "pytest", "--collect-only", "-q"], cwd=cwd)
         snap["pytest_rc"] = rc
         snap["pytest_out"] = out
         snap["happy_pytest_rc"] = happy_rc
+        snap["happy_pytest_out"] = happy_out
         snap["pytest_collect_rc"] = collect_rc
     elif case_id == "FINAL-12":
         rc_ruff, out_ruff = _run_cmd(["ruff", "check", "."], cwd=cwd)
