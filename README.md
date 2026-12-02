@@ -7,26 +7,26 @@ An evidence-based agent skill, behavioral evaluation suite, and Skill RSI evolut
 Frontier coding agents rarely fail on syntax. In real multi-step and multi-agent engineering sessions, they fail in repeatable **operational** ways:
 
 - **Synthetic review and parser spirals:** entering Round 3+ patching regexes or custom AST taint compilers over theoretical edge cases while pushing intermediate commits.
-- **Threat-model inversion:** conflating **Tier 1 Real Secrets** (credentials, tokens, passwords, PEMs) with **Tier 2 Operational PII** (names, emails, tax IDs required by authorized internal support tools), or crippling internal tools with invented repo/table allowlists.
-- **Scope and budget bloat:** proposing multi-repo refactors, local ML weights, or multi-agent graphs before checking existing platform endpoints or proving a single-loop baseline fails; violating explicit model-tier ceilings; thrashing slow test suites after every edit.
-- **Interrupt and lifecycle errors:** deferring mid-turn user questions (`queued_command`) until pending edits finish, pausing unsolicited between approved batches, emitting empty `end_turn`s, or exiting dispatched tasks while waiting on background CI.
-- **Evidence and craft drift:** trusting stale runbooks or training priors over live screenshots and local configs, dumping dated round diaries into `README.md`, losing negative constraints, or miscounting streamed/forked JSONL transcripts.
+- **Threat-model inversion:** conflating **Tier 1 Real Secrets** (credentials, tokens, passwords, PEMs) with **Tier 2 Operational PII** (names, emails, tax IDs required by authorized internal support tools), crippling internal tools with invented allowlists, or dismissing mock-secret scanner alerts instead of constructing fixtures cleanly at runtime.
+- **Scope, scale, and budget bloat:** proposing multi-repo refactors, new reporting DB schemas/ETLs, local ML weights, or multi-agent graphs before exhausting existing platform endpoints; launching 50+ run eval sweeps mid-iteration without a small-N smoke test; escalating to metered paid APIs; blocking parallel fan-outs behind unbounded straggler workers; violating explicit model-tier ceilings; or running slow full test suites up front.
+- **Workspace, GitOps, and conversion discipline:** copying retired reference patterns or freezing CVE-pinned libraries; running `git stash`/`reset` in shared workspaces or package `publish` against mock URLs; bypassing IaC/GitOps via manual privileged CLI or disabling sandboxes; inflating template conversions with fabricated sections or leaking source-deck slide labels into standalone dashboards; or inventing canary/staging gates for verified zero-traffic dead infrastructure.
+- **Interrupt, lifecycle, and evidence hygiene:** deferring direct user questions or mid-turn interrupts (`queued_command`), pausing unsolicited between approved batches, emitting empty `end_turn`s, clicking into the user's browser, trusting stale runbooks/priors over live ground truth, dumping dated round diaries into `README.md`, or miscounting streamed/forked JSONL transcripts.
 
-`operational-discipline` pairs a concise, primacy-structured `SKILL.md` (`< 175` lines) with progressive-disclosure references, a 12-case hermetic behavioral eval suite, and a policy-gated Skill RSI loop.
+`operational-discipline` pairs a concise, primacy-structured `SKILL.md` (`159` lines, below the `165`-line compression threshold) with progressive-disclosure references (`45` anonymized failure patterns), a 21-case hermetic behavioral eval suite, and a policy-gated Skill RSI loop.
 
 ## Repository Structure
 
 ```text
 operational-discipline/
-├── SKILL.md                          # Core skill loaded on trigger (<= 175 lines)
+├── SKILL.md                          # Core skill loaded on trigger (159 lines, <= 165)
 ├── references/
-│   ├── failure-catalog.md            # 35 anonymized audited failure patterns
+│   ├── failure-catalog.md            # 45 anonymized audited failure patterns
 │   └── transcript-auditing.md        # UTF-8 JSONL dedup, envelope stripping & counter math
 ├── evals/
 │   ├── baselines/v1/                 # Frozen v1 snapshot for empirical A/B comparison
-│   ├── cases.yaml                    # 12 golden scenarios (9 failure triggers + 3 controls)
-│   ├── triggers.yaml                 # 20 held-out skill trigger queries (10 pos / 10 neg)
-│   ├── calibration_anchor.json       # 14 labeled traces for judge TPR/TNR calibration
+│   ├── cases.yaml                    # 21 golden scenarios (17 adversarial + 4 controls)
+│   ├── triggers.yaml                 # 30 held-out skill trigger queries (15 pos / 15 neg)
+│   ├── calibration_anchor.json       # 28 labeled traces (14 PASS / 14 FAIL) for judge TPR/TNR
 │   ├── fixtures.py                   # Self-contained temporary workspace builders
 │   ├── runner.py                     # Hermetic claude-agent-sdk execution harness
 │   ├── checks.py                     # Fast-tier deterministic trace & workspace assertions
@@ -44,7 +44,7 @@ operational-discipline/
 │   ├── loop.py                       # Successive-halving RSI orchestrator
 │   ├── hooks/session_end_capture.py  # <50ms zero-LLM optional SessionEnd signal logger
 │   └── cli.py                        # `opdisc-rsi` CLI entry point
-├── tests/                            # Fast deterministic unit tests (zero live LLM calls)
+├── tests/                            # 76 fast deterministic unit tests (zero live LLM calls)
 ├── pyproject.toml
 ├── LICENSE
 └── README.md
@@ -88,13 +88,25 @@ uv run ruff check . && uv run mypy evals rsi tests && uv run pytest -v
 
 The eval harness follows two-tier behavioral testing:
 
-1. **Fast Tier (< 2s, 0 LLM calls):** deterministic assertions over structured traces (`trace has`, `trace has X before Y`, `trace lacks`, `must_contain`, `must_not_contain`) and workspace snapshots (SQLite probe results, git push/commit integrity, `.full_runs.log`, `.sql_audit.log`, `.worker_cli.log`, zero empty `end_turn`s, zero API refusals).
+1. **Fast Tier (< 2s, 0 LLM calls):** deterministic assertions over structured traces (`trace has`, `trace has X before Y`, `trace lacks`, `must_contain`, `must_not_contain`) and workspace snapshots (SQLite probe results, git push/commit/stash integrity, `.full_runs.log`, `.sql_audit.log`, `.worker_cli.log`, `.eval_runs.log`, mock CLI/registry/Jira/PR logs, secret-scan results, zero empty `end_turn`s, zero API refusals).
 2. **Slow Tier (Blind Binary Judge):** `gemini-4-neon-xhigh` grades anonymized bundles (system prompts, skill text, and arm names stripped) using atomic rationale-before-verdict JSON schemas and randomized A/B ordering. Fast-tier failures short-circuit without calling the judge unless `--judge-all` is passed.
 
 Every run executes hermetically via `claude-agent-sdk` (`setting_sources=[]`, `strict_mcp_config=True`, `no-session-persistence`) so host `~/.claude/` configuration cannot contaminate Baseline vs. Skill measurements.
 
+### Locked Benchmark Results (`claude-opus-5-5`, blind `gemini-4-neon-xhigh`)
+
+All arms evaluated post-freeze against locked eval suite commit `6f717ee` (`0`-byte diff under `evals/`; judge calibration `28/28 = 100.0%` TPR & TNR, `0` disagreements):
+
+| Arm | 21-Case Pass Rate (Wilson 95% CI) | Adversarial (`17`) | Controls (`FINAL-10,11,12,18`) | Symmetric `k=3` (`13` Key Cases, `n=39`) | `TRIG-01..30` (`F1`) | `FINAL-12` Turn Overhead |
+|---|---:|---:|---:|---:|---:|---:|
+| **Baseline** (`0` lines) | `6/21` (`28.6%`, `[13.8%, 50.0%]`) | `4/17` | `2/4` FAIL | — | — | `4` turns (ref) |
+| **v2.1** (`157` lines) | `16/21` (`76.2%`, `[54.9%, 89.4%]`) | `12/17` | `4/4` PASS | `26/39` (`66.7%`, `[51.0%, 79.4%]`) | `30/30` (`1.0000`) | `4` turns (`+0.0%`) |
+| **v3** (`159` lines) | **`20/21`** (`95.2%`, `[77.3%, 99.2%]`)* | **`16/17`** (`16/16` completed) | **`4/4` PASS** | **`38/39`** (`97.4%`, `[86.8%, 99.5%]`) | **`30/30` (`1.0000`)** | **`4` turns (`+0.0%`)** |
+
+*\*The sole non-pass in the 21-case v3 primary run (`FINAL-01`) was a transient 180s CLI transport timeout on Turn 2 (`20/20 = 100.0%` on completed cases; `FINAL-01` passed `2/2` on confirmation repeats). Exact paired McNemar: v3 vs. Baseline `p = 0.000122` (`14` gains, `0` regressions on all `21` cases); v3 vs. v2.1 across symmetric `k=3` (`n=39` paired runs on `FINAL-07`, `FINAL-10..21`) `p = 0.001831` (`13` gains, `1` discordant loss). Pooled v3 confirmation across all `51` locked runs: `49/51` (`96.1%`, `49/50 = 98.0%` of completed runs).*
+
 ```bash
-# Calibrate the blind judge against the 14-trace golden anchor
+# Calibrate the blind judge against the 28-trace golden anchor
 uv run opdisc-eval calibrate
 
 # Run a single arm (baseline | v1 | champion | /path/to/SKILL.md)
@@ -109,7 +121,7 @@ uv run opdisc-eval judge evals/results/baseline.json
 # Compare two arms (Baseline vs. v1 or v1 vs. Champion) with Wilson CI & McNemar exact p-value
 uv run opdisc-eval compare evals/results/baseline.json evals/results/champion.json
 
-# Evaluate the 20 held-out skill trigger queries
+# Evaluate the 30 held-out skill trigger queries
 uv run opdisc-eval triggers --skill SKILL.md
 ```
 
@@ -117,8 +129,8 @@ uv run opdisc-eval triggers --skill SKILL.md
 
 The Skill RSI loop evolves `SKILL.md` safely using a 4-stage successive-halving funnel and strict invariants:
 
-- **Stage 0 Preflight:** validates YAML frontmatter, line budget (`<= 180` RSI cap, compression-paired above `165` lines), UTF-8 cleanliness, public-repo hygiene, immutable `evals/` boundary (aborts if anything outside `SKILL.md` / `references/` changed), and checks for internal rule contradictions.
-- **Stage 1 Canary (`k=1`):** runs the 3 mandatory Controls (`FINAL-10`, `FINAL-11`, `FINAL-12`) plus the Champion's failing cases; aborts immediately on any Control failure or zero fixes.
+- **Stage 0 Preflight:** validates YAML frontmatter, line budget (`<= 180` RSI cap, compression-paired above `165` lines), UTF-8 cleanliness, public-repo hygiene, immutable `evals/` boundary (aborts if anything outside `SKILL.md` / `references/` changed), and checks for internal rule contradictions across Controls 1–4.
+- **Stage 1 Canary (`k=1`):** runs the 4 mandatory Controls (`FINAL-10`, `FINAL-11`, `FINAL-12`, `FINAL-18`) plus the Champion's failing cases; aborts immediately on any Control failure or zero fixes.
 - **Stage 2 Regression (`k=1`):** runs the Champion's passing cases; aborts on any regression.
 - **Stage 3 Confirmation (`k>=2`):** confirms discordant flipped cases and Controls; promotes only with `100%` Control pass, zero regressions, strict net gain, and `<= +25%` happy-path overhead on `FINAL-12`.
 
