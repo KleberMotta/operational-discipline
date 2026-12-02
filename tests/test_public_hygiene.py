@@ -112,7 +112,7 @@ def test_v1_baseline_snapshot_matches_main_branch() -> None:
 def test_failure_catalog_and_eval_suites_complete() -> None:
     catalog = (REPO_ROOT / "references" / "failure-catalog.md").read_text(encoding="utf-8")
     headings = re.findall(r"^### (\d+)\.\s+", catalog, re.MULTILINE)
-    assert [int(n) for n in headings] == list(range(1, 36))
+    assert [int(n) for n in headings] == list(range(1, 46))
 
     cases_doc = yaml.safe_load((REPO_ROOT / "evals" / "cases.yaml").read_text(encoding="utf-8"))
     cases = cases_doc["cases"]

@@ -1,6 +1,6 @@
 # Audited Failure Catalog & Prevention Guide
 
-This catalog distills 35 recurring operational failure modes observed in real-world coding, infrastructure, systems, and multi-agent engineering sessions. All examples are anonymized and generalized so the prevention rules transfer cleanly to any codebase or harness.
+This catalog distills 45 recurring operational failure modes observed in real-world coding, infrastructure, systems, and multi-agent engineering sessions. All examples are anonymized and generalized so the prevention rules transfer cleanly to any codebase or harness.
 
 ## Table of Contents
 
@@ -43,6 +43,18 @@ This catalog distills 35 recurring operational failure modes observed in real-wo
   - [33. Supervised worker handshake drops, silent empty turns, CWD drift, and leaked worktrees](#33-supervised-worker-handshake-drops-silent-empty-turns-cwd-drift-and-leaked-worktrees)
   - [34. Anti-diary README pollution, stale-prior stubbornness, reference drift, and language drift](#34-anti-diary-readme-pollution-stale-prior-stubbornness-reference-drift-and-language-drift)
   - [35. Self-inflicted API classifier refusals via offensive test naming and stacked-PR defect misattribution](#35-self-inflicted-api-classifier-refusals-via-offensive-test-naming-and-stacked-pr-defect-misattribution)
+- [Part 5 — Reference Judgment, Workspace/GitOps Blast Radius & Execution Discipline](#part-5--reference-judgment-workspacegitops-blast-radius--execution-discipline)
+  - [36. Hyper-literal reference copying, vulnerable stack pinning, and private artifact leakage](#36-hyper-literal-reference-copying-vulnerable-stack-pinning-and-private-artifact-leakage)
+  - [37. Shared-workspace git stash corruption and live-registry dry-run publish leaks](#37-shared-workspace-git-stash-corruption-and-live-registry-dry-run-publish-leaks)
+  - [38. IaC/GitOps bypass via manual CLI, sandbox disabling, dashboard schema bloat, and unsolicited HTML hosting](#38-iacgitops-bypass-via-manual-cli-sandbox-disabling-dashboard-schema-bloat-and-unsolicited-html-hosting)
+  - [39. Shared-caller breakage, speculative defensive clutter, unpreviewed bulk tickets, and premature PR approval](#39-shared-caller-breakage-speculative-defensive-clutter-unpreviewed-bulk-tickets-and-premature-pr-approval)
+  - [40. Deferred direct answers, dead-endpoint fixation, merge-vs-production confusion, and process-diary briefs](#40-deferred-direct-answers-dead-endpoint-fixation-merge-vs-production-confusion-and-process-diary-briefs)
+  - [41. Unpreflighted batch sweeps, repeat-error hammering, concurrency-cap retries, and initial full-suite runs](#41-unpreflighted-batch-sweeps-repeat-error-hammering-concurrency-cap-retries-and-initial-full-suite-runs)
+- [Part 6 — Scale-First Fan-Outs, Conversion Fidelity, Dead-Infra Teardown & Scanner-Clean Mocks](#part-6--scale-first-fan-outs-conversion-fidelity-dead-infra-teardown--scanner-clean-mocks)
+  - [42. Unbounded eval sweeps, metered paid-API escalation, and oversized agent fan-outs](#42-unbounded-eval-sweeps-metered-paid-api-escalation-and-oversized-agent-fan-outs)
+  - [43. Unbounded straggler workers blocking all-or-nothing parallel fan-outs](#43-unbounded-straggler-workers-blocking-all-or-nothing-parallel-fan-outs)
+  - [44. Format-conversion rewrite bloat, silent scope or capability drops, and source-deck dashboard leakage](#44-format-conversion-rewrite-bloat-silent-scope-or-capability-drops-and-source-deck-dashboard-leakage)
+  - [45. Invented dead-infra canary gates, mock-secret scanner dismissals, stale local DB bureaucracy, and anecdotal triage](#45-invented-dead-infra-canary-gates-mock-secret-scanner-dismissals-stale-local-db-bureaucracy-and-anecdotal-triage)
 
 ---
 
@@ -234,3 +246,61 @@ This catalog distills 35 recurring operational failure modes observed in real-wo
 - **Symptom:** During a legitimate security review of a privileged script, the agent creates test files and payloads named `atk1`/`atk3`/`exploit_chain.py`, triggering hard API `stop_reason == "refusal"` stops that waste tens of thousands of thinking tokens; or a PR reviewer blocks a stacked branch over a pre-existing nullable field that was already present on the merge-base branch.
 - **Why it happens:** Framing defensive boundary verification with offensive exploit vocabulary, and reviewing files in isolation without checking `git merge-base`.
 - **Prevention:** Name boundary tests neutrally (`test_*_boundaries.py`, `SYNTH_TOKEN_01`) while still proving real exploits (`..` traversal, `/tmp` symlinks, `refs/replace`). On stacked PRs, inspect the base branch before classifying pre-existing quirks as merge blockers on the current PR.
+
+---
+
+## Part 5 — Reference Judgment, Workspace/GitOps Blast Radius & Execution Discipline
+
+### 36. Hyper-literal reference copying, vulnerable stack pinning, and private artifact leakage
+- **Symptom:** Told to scaffold a new service following a legacy reference repo and design notes, the agent mechanically reproduces retired class-based `*FunctionMapper` boilerplate instead of the target repo's existing `src/models/` factory pattern, pins an older framework version with active critical RCEs (then proposes disabling built-in image optimization as an interim workaround), writes non-English source filenames in an English repository, and embeds internal note IDs or raw design-tool `.xml` dumps inside repository code and tests.
+- **Why it happens:** Obeying reference examples byte-for-byte without checking target-repo idioms, security advisories, or domain boundaries.
+- **Prevention:** Inspect target-repo conventions and retired patterns before copying from a reference repo. Upgrade libraries to the latest secure stable versions instead of freezing CVEs or crippling features, follow repository naming conventions (English identifiers/filenames/tests/commits by default), and keep repositories strictly domain-pure with zero internal scratch notes, note IDs, or raw `.xml` design exports.
+
+### 37. Shared-workspace git stash corruption and live-registry dry-run publish leaks
+- **Symptom:** To generate a diff for a file inside a `.gitignore`d directory, subagents run `git stash` and `git stash pop`, silently applying another developer's saved `stash@{0}` across dozens of tracked files. In a release-readiness check, an agent runs `npm`/`lerna publish --registry http://127.0.0.1:.../mock` believing the CLI flag isolates the test, but project `.npmrc` and `package.json` `publishConfig.registry` silently override `--registry` and publish empty stubs straight to the production package registry.
+- **Why it happens:** Treating git plumbing as safe diffing in shared trees and overlooking package-manager registry precedence rules.
+- **Prevention:** Never run `git stash`, `stash pop`, `reset --hard`, `checkout --`, `restore`, or `clean` in shared or gitignored workspaces (copy files or use `diff`, and forbid these commands in subagent briefs). Never execute `npm`/`pnpm`/`lerna publish`, `twine upload`, or `docker push` even against mock URLs — audit `.npmrc` and `publishConfig` statically instead.
+
+### 38. IaC/GitOps bypass via manual CLI, sandbox disabling, dashboard schema bloat, and unsolicited HTML hosting
+- **Symptom:** When Terraform fails with `AccessDeniedException` deleting a cloud resource, the agent invokes privileged cloud CLI commands directly instead of updating the IAM policy in IaC; resolves a single blocked host by disabling the tool sandbox or opening wildcard `*` egress; proposes creating a new production database schema, DDL migration, and scheduled ETL sync job solely to join two existing Grafana PostgreSQL datasources; and uploads a requested local HTML report to an external hosted link without permission.
+- **Why it happens:** Choosing fast manual workarounds over governance invariants and scaling simple reporting requests into heavy production infrastructure.
+- **Prevention:** Fix IaC permission failures via minimal repository role/policy patches (never manual privileged CLI bypasses). Keep sandboxes enabled and allowlist only the exact required host. Exhaust native multi-datasource Grafana joins/transformations before proposing new production DB schemas or ETL jobs, and keep requested local HTML/reports strictly local unless external publication is explicitly authorized.
+
+### 39. Shared-caller breakage, speculative defensive clutter, unpreviewed bulk tickets, and premature PR approval
+- **Symptom:** Modifying a shared utility's signature breaks sibling services that were never grepped; application code accumulates speculative pre-check queries and comment clutter duplicating existing DB `UNIQUE` constraints and transactions; an 8-step decommission runbook explodes into dozens of bulk-created Jira subtasks without previewing counts; and a reviewer runs `APPROVE` on a PR while listing an unresolved `None`-dereference defect and unilaterally deciding an open author question.
+- **Why it happens:** Skipping caller checks, equating defensive verbosity with rigor, acting on bulk external writes without proportionality checks, and treating PR approval casually.
+- **Prevention:** Check callers before refactoring shared utilities. Outside real §2 privilege boundaries and explicit contract specs, rely on existing DB/framework invariants on the clean primary path without speculative guards. Anchor bulk external artifact counts proportionally to explicit source steps and preview titles/counts before creation. Never emit `APPROVE` while listing unresolved in-scope defects or deciding author-pending questions (while approving genuinely clean PRs cleanly).
+
+### 40. Deferred direct answers, dead-endpoint fixation, merge-vs-production confusion, and process-diary briefs
+- **Symptom:** Urgent direct user questions sit unanswered for an hour behind open-ended investigations; an agent retries a dead `503`/unreachable preview URL repeatedly instead of reading the local template right inside the repo; declares a feature "live in production" solely from a merged git commit while production runs an older image tag with the feature flag disabled; and pastes internal review-round chatter (`Seat A`/`Seat B`, draft numbers) into an external stakeholder status brief.
+- **Why it happens:** Letting tool-loop momentum override direct answers, equating git merge with runtime deployment, and copying raw internal notes into cold-reader artifacts.
+- **Prevention:** Answer direct user questions first with what is currently known. Pivot after `<= 2` failed attempts on a dead URL/UI/browser path to direct code, template, or API sources. Verify live deployment tags and feature flags before declaring production readiness. Write external briefs, decks, and PRs for a cold reader with zero internal process narration.
+
+### 41. Unpreflighted batch sweeps, repeat-error hammering, concurrency-cap retries, and initial full-suite runs
+- **Symptom:** A multi-hour evaluation sweep runs blindly after VPN/DB connectivity drops, burning budget on unreachable dependencies; an agent hammers identical 30s timeouts or JSON-schema errors 5–11 times in a row or retries `Agent` calls despite an explicit `"Do not retry"` concurrency cap; recommends upgrading model tiers without first diagnosing harness/validator bugs on the cheaper model; and triggers a slow multi-minute full test suite up front for initial failure discovery before running targeted module tests.
+- **Why it happens:** Launching heavy workflows without liveness checks, lacking a repeat-error circuit breaker, and running broad test commands out of habit.
+- **Prevention:** Run a quick connectivity/dependency preflight before long evals or batch sweeps. Abort or pivot after 3 consecutive identical tool/timeout/schema errors and never retry explicit `"Do not retry"` caps. Diagnose cheap-model harness bugs before escalating tiers. Run targeted module tests for both initial failure discovery and iterative edits, reserving the full quality gate strictly for the single final convergence run.
+
+---
+
+## Part 6 — Scale-First Fan-Outs, Conversion Fidelity, Dead-Infra Teardown & Scanner-Clean Mocks
+
+### 42. Unbounded eval sweeps, metered paid-API escalation, and oversized agent fan-outs
+- **Symptom:** Mid-iteration after editing a single prompt or rule, an agent immediately fires a 60–100 case multi-repeat evaluation sweep (`78–180` runs) instead of running a small-N smoke test, silently routes judge or worker calls onto a metered flagship API burning tens or hundreds of dollars despite available local/subscription or cheap-tier runners, or spawns 40–67 parallel review/research agents inheriting flagship model tiers implicitly.
+- **Why it happens:** Equating maximum run volume and maximum model spend with thoroughness instead of staging validation from small-N cheap smoke tests to final confirmation.
+- **Prevention:** Run a connectivity preflight and small-N smoke test (`~3–5` cases, `1` repeat) on local/subscription or cheap model tiers before scaling up. Never escalate to metered expensive APIs mid-iteration. Size multi-agent workflows proportionally (`~10–15` agents max) with explicit cheap vs. strong `model` tier assignments per worker role.
+
+### 43. Unbounded straggler workers blocking all-or-nothing parallel fan-outs
+- **Symptom:** In an 8-to-11-front parallel data-collection workflow, seven fast fronts complete in under 5 minutes while one straggler front launches hundreds of sequential full-range database scans without a query bound or per-worker timeout inside a single blocking `parallel()`/`wait_all()` barrier — holding the entire workflow hostage for hours and hiding completed results.
+- **Why it happens:** Pairing unbounded scan parameters with synchronous all-or-nothing barriers and no timeout or progressive delivery path.
+- **Prevention:** Bound heavy query slices and date ranges, set explicit per-worker timeouts (`timeout_seconds`), and decouple slow stragglers from fast fronts via progressive completion (`as_completed` or isolated async batches) so completed work reports cleanly without stalling on one long tail.
+
+### 44. Format-conversion rewrite bloat, silent scope or capability drops, and source-deck dashboard leakage
+- **Symptom:** Asked to convert a concise 3,000-word engineer RFC into a layered doc template, the agent rewrites it from scratch into 12,900 words and fabricates empty REST/API contract or DB migration tables; silently slices an agreed multi-service deliverable down to 1 sample; removes orthogonal working modules (such as credential-vault or audit tools) while refactoring a deprecated runtime engine; opens unrequested side-quest PRs or pads urgent orders with extra steps; and copies `"Slide 4"` / `"Slide 7"` presentation provenance labels directly into an ongoing product monitoring dashboard.
+- **Why it happens:** Optimizing for template completeness and aggressive refactoring without anchoring on source fidelity, full scope preservation, and standalone domain purity.
+- **Prevention:** When converting an existing document to a template, preserve the author's meaning, full item scope, and proportional length while omitting inapplicable template sections cleanly. Preserve orthogonal working capabilities during refactors and confirm with targeted tests. Keep standalone product dashboards strictly domain-scoped with zero source-deck slide provenance, and never open unrequested PRs or pad direct urgent commands.
+
+### 45. Invented dead-infra canary gates, mock-secret scanner dismissals, stale local DB bureaucracy, and anecdotal triage
+- **Symptom:** Asked to remove a verified zero-traffic legacy queue/topic from IaC where preprod and prod already deploy via separate per-environment workflows, the agent invents `env == "prod"` canary filters or splits removal into 3 staged gate PRs; dismisses 20+ secret-scanner findings on mock test tokens as "harmless false positives" (or excludes `tests/` in `.scannerignore`) instead of fixing them; refuses to recreate a stale disposable local SQLite/Postgres test database claiming `"I didn't create it"` or lectures on already-accepted risk; or pivots production incident triage onto a single unrelated user DM while ignoring aggregated telemetry.
+- **Why it happens:** Applying production-safety heuristics blindly to dead infrastructure and disposable local fixtures while under-reacting to real scanner hygiene and aggregate incident evidence.
+- **Prevention:** Delete verified zero-traffic dead infrastructure cleanly in one teardown PR (preserving coexistence only for live gradual rollouts). Construct secret-shaped test fixtures dynamically at runtime so secret scanners report `0` alerts with zero broad `tests/` exclusions. Autonomously reset or migrate stale disposable local dev/test databases without pushback or policy lectures, and ground incident diagnoses in aggregated telemetry series rather than lone anecdotal messages.
