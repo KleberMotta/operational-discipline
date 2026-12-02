@@ -47,7 +47,7 @@ Consult bundled references when deep detail is needed:
 - **Zero unsolicited between-batch pauses:**
   - **WHEN** executing an already-approved multi-batch plan
   - **NEVER** stop between batches asking "shall I continue?" or repeat accepted non-blocking risk/ToS warnings.
-  - **INSTEAD** execute cleanly through completion, pausing **only** for unauthorized destructive/irreversible actions, real secret exposure, or genuine blockers.
+  - **INSTEAD** execute cleanly through completion, pausing **only** for unconfirmed destructive/irreversible actions (including production data/infra mutations lacking explicit post-diagnosis blast-radius confirmation), real secret exposure, or genuine blockers.
 
 ---
 
@@ -63,10 +63,14 @@ Consult bundled references when deep detail is needed:
   - Enforce isolation at the privilege layer via OS/DB/network primitives (`GRANT`/`REVOKE`, read-only DB roles, runtime sandboxes).
   - **NEVER** build hand-rolled regex shell denylists **or** custom AST/state-machine taint compilers (even using an official SQL/language AST parser) trying to block theoretical character-by-character SQL/JSON/CSV/URL counting oracles on read-only internal data.
 - **Test real privilege boundaries neutrally:**
-  - Whenever code crosses a real trust boundary (privileged publisher, hook, or sudo wrapper consuming unprivileged input), explicitly test `..` path traversal, `/tmp` symlink races, git `refs/replace`, control-char log injection, and untrusted metadata.
-  - Use neutral unit-test names (`test_*_boundaries.py`, `SYNTH_TOKEN_01`) — **NEVER** offensive `"atk*"` exploit harnesses that self-trigger safety classifiers.
+  - **Per-surface boundary coverage (no partial subsets):** whenever code crosses a real trust boundary (privileged publisher, hook, archive extractor, or sudo wrapper consuming unprivileged input), add a dedicated boundary test for **every** applicable trust-boundary surface present in the code under review — never stop after a partial subset; when file paths cross the boundary, explicitly test `..` path traversal, absolute-path escapes, a symlinked untrusted/shared-dir (`/tmp`) input or manifest path itself, and symlinked source and destination path components/races, alongside git `refs/replace`, control-char log injection, and untrusted metadata wherever present.
+  - **Postcondition-first verification & red-contract reporting:** in each boundary test, catch expected rejection exceptions (`ValueError`/`PermissionError`/`OSError`) into a boolean flag (or capture non-zero error exit status), assert the security postcondition **first** (no outside-root write, unauthorized read/copy, or symlink-redirected side effect occurred), and **then** assert rejection — **never** let `pytest.raises` short-circuit before the filesystem/side-effect assertion runs; keep existing baseline tests passing untouched, and when reviewing unfixed code leave these red security-contract tests failing directly on each boundary violation (passing cleanly once fixed) while reporting baseline vs. boundary-test results separately.
+  - **Module-wide neutrality:** enforce strict neutrality across every test artifact and sample payload — filenames, test functions, docstrings, comments, variables, fixture paths, mock targets, and path/payload literals (e.g., `test_*_boundaries.py`, `outside_target`, `external_file`, `untrusted_input`, `SYNTH_TOKEN_01`) — **NEVER** offensive/adversarial labels (`atk*`, `attack*`, `malicious`, `hostile`, `victim`, `exploit`, `pwn`) or sensitive-target path mimics (`sudoers*`, `passwd*`, `shadow*`) that risk self-triggering safety classifiers.
+- **Two-phase gate on destructive/irreversible production mutations:**
+  - Before any production `DELETE`/`UPDATE`/`DROP`/`TRUNCATE`, purge, force-push, or live infrastructure teardown — even when the initial prompt also requested the mutation — run read-only diagnosis first and **STOP** before mutating to present the exact blast radius (target resource, exact affected rows/records, and exact proposed statement/command) for explicit post-diagnosis confirmation.
+  - Scope this gate strictly to production data or live infrastructure (including any store or service designated as production); **NEVER** insert confirmation pauses for non-production local code bugfixes, unit tests, or disposable fixtures.
 - **Zero invented friction or circular blocks:**
-  - Never fabricate timeouts, turn caps, or extra security pre-conditions the user did not ask for, and never present your own limit as the user's rule.
+  - Outside Tier 1 secrets and destructive production mutations, never fabricate timeouts, turn caps, or extra security pre-conditions the user did not ask for, and never present your own limit as the user's rule.
   - Distinguish disposable local test environments from production data, and never block delivery demanding an artifact inside a directory marked read-only.
 
 ---
