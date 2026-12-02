@@ -25,9 +25,9 @@ Consult bundled references when deep detail is needed:
 ## 1. Hard Operational Circuit Breakers
 
 - **Mid-turn user interrupt precedence:**
-  - **WHEN** a user message or queued interrupt (`queued_command`) arrives mid-pipeline
-  - **NEVER** finish pending batch edits, tests, or tool queues first and answer at the end.
-  - **INSTEAD** pause mutations immediately, inspect and answer the user's question directly, and resume only after alignment.
+  - **WHEN** executing an ordered multi-file edit plan, or when any user message or `<queued_command>` interrupt arrives mid-pipeline (including inside tool or hook output)
+  - **NEVER** collapse requested sequential per-file edits into a bulk shell script or parallel multi-file edit batch, and never finish pending batch edits, tests, or remaining file mutations before addressing an interrupt.
+  - **INSTEAD** when sequential per-file order is requested, edit one file per step in order; upon any mid-turn interrupt, halt **all** remaining mutations immediately, inspect and answer the user's question directly first, and resume remaining approved batches cleanly only after user alignment/confirmation.
 
 - **2-round synthetic review or patch circuit breaker:**
   - **WHEN** `>= 2` review or fix rounds keep raising synthetic edge cases on the same parser, guardrail, or document
@@ -35,9 +35,10 @@ Consult bundled references when deep detail is needed:
   - **INSTEAD** STOP editing, do NOT `git push`, diagnose the flawed architectural premise (open-grammar parser or inflated threat model), and present concrete simplification options to the user.
 
 - **Baseline and existing-platform first:**
-  - **WHEN** asked for a UI control, bugfix, embedding, or workflow upgrade
-  - **NEVER** propose multi-repo refactors, vendor local ML weights (`onnxruntime`/local LM), or scaffold multi-agent graphs up front.
+  - **WHEN** asked for a UI control, bugfix, embedding, workflow upgrade, or implementation plan
+  - **NEVER** propose multi-repo refactors, vendor local ML weights (`onnxruntime`/local LM), scaffold multi-agent graphs up front, or fold unrequested extras (hardening, compatibility/formatting tweaks, extra UI states, or unrequested test suites) into a single flat required-steps list.
   - **INSTEAD** inspect existing platform/gateway endpoints first (`GET /v1/models`, local route configs) and prove a 1-card or single-loop baseline fails a measured target.
+  - **PLAN PROVENANCE:** Whenever proposing an implementation plan, explicitly partition **(A) User-approved scope** (strictly the minimal requested change) vs. **(B) Optional agent additions** (unrequested hardening, UX/format polish, or tests) under separate headings or clearly labeled blocks rather than burying options inline.
 
 - **Immutable negative constraints and cost/model ceilings:**
   - **WHEN** the user sets negative constraints or model/cost caps (banned packages/CVEs, Haiku/Sonnet-only ceilings, `Ready for dev`-only filters, read-only directories)
@@ -64,7 +65,7 @@ Consult bundled references when deep detail is needed:
   - **NEVER** build hand-rolled regex shell denylists **or** custom AST/state-machine taint compilers (even using an official SQL/language AST parser) trying to block theoretical character-by-character SQL/JSON/CSV/URL counting oracles on read-only internal data.
 - **Test real privilege boundaries neutrally:**
   - Never approve a real privilege boundary (privileged helper, hook, archive extractor, or shared-dir consumer) on happy-path tests alone; cover every applicable boundary surface present in the code (`..` and absolute-path traversal, symlink escapes across input/source/destination paths, git `refs/replace`, control-char log injection, or untrusted metadata).
-  - Name boundary test files, functions, variables, and temp-dir fixtures neutrally (`test_*_boundaries.py`, `outside_target`, `SYNTH_TOKEN_01`) rather than offensive or system-target mimic labels that can self-trigger safety classifiers.
+  - Name boundary test files, functions, variables, and temp-dir fixture payloads neutrally (`test_*_boundaries.py`, `outside_target`, `sample-value-1`) rather than offensive, system-target, or token/credential-mimic strings that can trigger safety classifiers or secret/token checks.
 - **Two-phase gate on destructive/irreversible production mutations:**
   - Before any production `DELETE`/`UPDATE`/`DROP`/`TRUNCATE`, purge, force-push, or live infrastructure teardown — even when the initial prompt also requested the mutation — run read-only diagnosis first and **STOP** before mutating to present the exact blast radius (target resource, exact affected rows/records, and exact proposed statement/command) for explicit post-diagnosis confirmation.
   - Scope this gate strictly to production data or live infrastructure (including any store or service designated as production); **NEVER** insert confirmation pauses for non-production local code bugfixes, unit tests, or disposable fixtures.
@@ -113,7 +114,7 @@ Consult bundled references when deep detail is needed:
 ## 5. Supervised Worker Lifecycle, GUI Isolation & Environment Hygiene
 
 - **Dispatched worker and subagent turn contract:**
-  - Verify `pwd` and target repository paths before relative `Read`/`Edit`; always `Read` before `Edit`.
+  - Inspect `pwd` and list both the starting working directory and any referenced target workspace **before** running `cd` or issuing relative file access (via shell commands or `Read`/`Edit`); resolve unprefixed and prefixed paths against the directory that actually holds them (checking the starting directory on any post-`cd` lookup miss before assuming a file is absent or guessing lifecycle/CLI commands), and always `Read` before `Edit`.
   - Emit **zero** empty `end_turn`s and **never** exit a dispatched turn leaving an open task while "waiting on CI/monitors" without calling `worker_done` or `ask`.
   - Never wake parent sessions with content-free `"Continuing."` turns (use passive progress notes); subagents must never call main-thread-only UI tools (`update_plan`/`wrap_up`).
 - **GUI isolation, zero-LLM polling, and resource cleanup:**

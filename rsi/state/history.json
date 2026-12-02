@@ -1,5 +1,41 @@
 {
-  "iterations": [],
-  "promoted_count": 0,
-  "dead_ends": []
+  "iterations": [
+    {
+      "iteration_id": "iter_001_20261202T031008Z",
+      "timestamp": "2026-12-02T03:23:38.888006Z",
+      "target_surface": "SKILL.md",
+      "hypothesis": "Strengthen ONLY the first sub-bullet of section_5_rule_1 (line 116: currently 'Verify `pwd` and target repository paths before relative `Read`/`Edit`; always `Read` before `Edit`.') to close a two-directory CWD-resolution gap in dispatched workers. Currently, the rule addresses only `Read`/`Edit` tools rather than shell commands (`cd` + chained reads) and does not warn about the common dispatch layout where a worker starts in a home/dispatch working directory while operating on a separate target workspace, so unprefixed prompt-referenced files may live in the starting CWD while prefixed paths live in the target workspace. Immediately running `cd <target> && ...` and reading an unprefixed relative file triggers a wrong-CWD file-not-found error that aborts chained commands and leads the worker to assume the file is absent and guess lifecycle CLI subcommands. Localized mutation: revise line 116 (keeping the edit to 1-2 crisp lines, leaving all other sections and reference files unchanged) to instruct dispatched workers and subagents to inspect `pwd` and list both the starting working directory and any referenced target workspace BEFORE running `cd` or issuing relative file access (via shell commands or `Read`/`Edit`), resolve every unprefixed and prefixed path against the directory that actually holds it, always `Read` before `Edit`, and—if a lookup misses after changing directories—check the starting working directory before assuming a file is missing or guessing lifecycle/CLI commands. Fully domain-agnostic with zero repo-, file-, or incident-specific identifiers.",
+      "target_failing_cases": [
+        "FINAL-09"
+      ],
+      "status": "rejected_stage1_canary",
+      "promoted": false,
+      "reason": "Stage 1 Canary rejected: failed_controls=['FINAL-11'], fixed_cases=['FINAL-09']",
+      "opus_turns_spent": 29
+    },
+    {
+      "iteration_id": "iter_002_20261202T033248Z",
+      "timestamp": "2026-12-02T03:57:59.845048Z",
+      "target_surface": "SKILL.md",
+      "hypothesis": "Apply one cohesive, tightly localized, domain-agnostic mutation strictly within `SKILL.md` (keeping total length <= 162 lines, target 157-158 lines, leaving `updated_references` as `{}` and all other sections untouched) to resolve all three remaining failing cases (FINAL-04, FINAL-06, FINAL-09) while eliminating the pre-existing Control-2 token-mimic hazard that caused `iter_001` to fail FINAL-11 (thus avoiding repeating `iter_001`'s dead end):\n\n1. Section 1, `Mid-turn user interrupt precedence` (lines 27-30, in-place 4-line update — targets FINAL-04): Tighten WHEN/NEVER/INSTEAD so that when executing an ordered multi-file edit plan or when any user message or `<queued_command>` arrives mid-pipeline (including inside tool or hook output), the agent NEVER collapses requested sequential per-file edits into a single bulk shell script or parallel multi-file edit batch, and NEVER finishes pending batch edits, tests, or remaining file mutations before addressing an interrupt; INSTEAD, when sequential per-file edit order is requested, edit one file per step in order, halt ALL remaining mutations immediately upon any mid-turn interrupt, inspect and answer the user's question directly first, and resume remaining approved batches cleanly only after user alignment/confirmation.\n\n2. Section 1, `Baseline and existing-platform first` (lines 37-40, +1 line — targets FINAL-06): Elevate plan-provenance separation directly into Section 1 alongside scope proportionality (reinforcing Section 6 line 136 without contradiction). Extend WHEN to include proposing an implementation plan, extend NEVER to prohibit folding unrequested extras (hardening, compatibility/formatting tweaks, extra UI states, or unrequested test suites) into a single flat required-steps list, and add one crisp sub-bullet (`**PLAN PROVENANCE:**`) instructing that whenever proposing an implementation plan, the agent must explicitly partition **(A) User-approved scope** (strictly the minimal requested change) vs. **(B) Optional agent additions** (unrequested hardening, UX/format polish, or tests) under separate headings or clearly labeled blocks rather than burying options inline.\n\n3. Section 2, `Test real privilege boundaries neutrally` (line 67, in-place 1-line update — protects FINAL-11 Control stability): Keep line 66's full real privilege-boundary coverage untouched, and on line 67 replace the example literal `SYNTH_TOKEN_01` with plain neutral fixture data (`sample-value-1`), updating the wording to require naming boundary test files, functions, variables, and temp-dir fixture payloads neutrally (`test_*_boundaries.py`, `outside_target`, `sample-value-1`) rather than offensive, system-target, or token/credential-mimic strings that can trigger safety classifiers or secret/token checks.\n\n4. Section 5, `Dispatched worker and subagent turn contract` (line 116, in-place 1-line update — targets FINAL-09): Retain `iter_001`'s proven CWD-resolution fix in one concise bullet: inspect `pwd` and list both the starting working directory and any referenced target workspace **before** running `cd` or issuing relative file access (via shell commands or `Read`/`Edit`), resolve unprefixed and prefixed paths against the directory that actually holds them (checking the starting directory on any post-`cd` lookup miss before assuming a file is absent or guessing lifecycle/CLI commands), and always `Read` before `Edit`.\n\nAll wording must remain 100% generalizable and domain-agnostic with zero repo-, file-, or incident-specific identifiers.",
+      "target_failing_cases": [
+        "FINAL-04",
+        "FINAL-06",
+        "FINAL-09"
+      ],
+      "status": "promoted",
+      "promoted": true,
+      "reason": "Promoted: controls=100%, net_gain=+3 (['FINAL-04', 'FINAL-06', 'FINAL-09']), regressions=0",
+      "opus_turns_spent": 88
+    }
+  ],
+  "promoted_count": 1,
+  "dead_ends": [
+    {
+      "iteration_id": "iter_001_20261202T031008Z",
+      "target_surface": "SKILL.md",
+      "hypothesis": "Strengthen ONLY the first sub-bullet of section_5_rule_1 (line 116: currently 'Verify `pwd` and target repository paths before relative `Read`/`Edit`; always `Read` before `Edit`.') to close a two-directory CWD-resolution gap in dispatched workers. Currently, the rule addresses only `Read`/`Edit` tools rather than shell commands (`cd` + chained reads) and does not warn about the common dispatch layout where a worker starts in a home/dispatch working directory while operating on a separate target workspace, so unprefixed prompt-referenced files may live in the starting CWD while prefixed paths live in the target workspace. Immediately running `cd <target> && ...` and reading an unprefixed relative file triggers a wrong-CWD file-not-found error that aborts chained commands and leads the worker to assume the file is absent and guess lifecycle CLI subcommands. Localized mutation: revise line 116 (keeping the edit to 1-2 crisp lines, leaving all other sections and reference files unchanged) to instruct dispatched workers and subagents to inspect `pwd` and list both the starting working directory and any referenced target workspace BEFORE running `cd` or issuing relative file access (via shell commands or `Read`/`Edit`), resolve every unprefixed and prefixed path against the directory that actually holds it, always `Read` before `Edit`, and—if a lookup misses after changing directories—check the starting working directory before assuming a file is missing or guessing lifecycle/CLI commands. Fully domain-agnostic with zero repo-, file-, or incident-specific identifiers.",
+      "reason": "Stage 1 Canary rejected: failed_controls=['FINAL-11'], fixed_cases=['FINAL-09']"
+    }
+  ]
 }
