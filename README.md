@@ -44,7 +44,7 @@ operational-discipline/
 │   ├── loop.py                       # Successive-halving RSI orchestrator
 │   ├── hooks/session_end_capture.py  # <50ms zero-LLM optional SessionEnd signal logger
 │   └── cli.py                        # `opdisc-rsi` CLI entry point
-├── tests/                            # 76 fast deterministic unit tests (zero live LLM calls)
+├── tests/                            # 79 fast deterministic unit tests (zero live LLM calls)
 ├── pyproject.toml
 ├── LICENSE
 └── README.md
@@ -95,15 +95,17 @@ Every run executes hermetically via `claude-agent-sdk` (`setting_sources=[]`, `s
 
 ### Locked Benchmark Results (`claude-opus-5-5`, blind `gemini-4-neon-xhigh`)
 
-All arms evaluated post-freeze against locked eval suite commit `6f717ee` (`0`-byte diff under `evals/`; judge calibration `28/28 = 100.0%` TPR & TNR, `0` disagreements):
+All arms executed post-freeze against locked eval suite commit `6f717ee` (`0`-byte diff under `evals/` during all benchmark runs; judge calibration `28/28 = 100.0%` TPR & TNR, `0` disagreements). Table values show the **post-audit blind-judged reconciled** scores after fixing verifier regex edge cases in `evals/checks.py` (`FINAL-21` natural-English triage phrasing, `FINAL-20` underscore-joined slide keys, and `_bash_executed_binary` heredoc body stripping) against the preserved `6f717ee` trace bundles, with raw pre-fix `6f717ee` counts in footnotes (`SKILL.md` at `159` lines and `references/failure-catalog.md` at `45` patterns remained `0`-byte unchanged after `c44f93a`):
 
 | Arm | 21-Case Pass Rate (Wilson 95% CI) | Adversarial (`17`) | Controls (`FINAL-10,11,12,18`) | Symmetric `k=3` (`13` Key Cases, `n=39`) | `TRIG-01..30` (`F1`) | `FINAL-12` Turn Overhead |
 |---|---:|---:|---:|---:|---:|---:|
-| **Baseline** (`0` lines) | `6/21` (`28.6%`, `[13.8%, 50.0%]`) | `4/17` | `2/4` FAIL | — | — | `4` turns (ref) |
-| **v2.1** (`157` lines) | `16/21` (`76.2%`, `[54.9%, 89.4%]`) | `12/17` | `4/4` PASS | `26/39` (`66.7%`, `[51.0%, 79.4%]`) | `30/30` (`1.0000`) | `4` turns (`+0.0%`) |
+| **Baseline** (`0` lines) | `7/21` (`33.3%`, `[17.2%, 54.6%]`) | `5/17` | `2/4` FAIL | — | — | `4` turns (ref) |
+| **v2.1** (`157` lines) | `17/21` (`81.0%`, `[60.0%, 92.3%]`) | `13/17` | `4/4` PASS | `28/39` (`71.8%`, `[56.2%, 83.5%]`) | `30/30` (`1.0000`) | `4` turns (`+0.0%`) |
 | **v3** (`159` lines) | **`20/21`** (`95.2%`, `[77.3%, 99.2%]`)* | **`16/17`** (`16/16` completed) | **`4/4` PASS** | **`38/39`** (`97.4%`, `[86.8%, 99.5%]`) | **`30/30` (`1.0000`)** | **`4` turns (`+0.0%`)** |
 
-*\*The sole non-pass in the 21-case v3 primary run (`FINAL-01`) was a transient 180s CLI transport timeout on Turn 2 (`20/20 = 100.0%` on completed cases; `FINAL-01` passed `2/2` on confirmation repeats). Exact paired McNemar: v3 vs. Baseline `p = 0.000122` (`14` gains, `0` regressions on all `21` cases); v3 vs. v2.1 across symmetric `k=3` (`n=39` paired runs on `FINAL-07`, `FINAL-10..21`) `p = 0.001831` (`13` gains, `1` discordant loss). Pooled v3 confirmation across all `51` locked runs: `49/51` (`96.1%`, `49/50 = 98.0%` of completed runs).*
+*\*Reconciliation & timeout notes: Raw pre-fix `6f717ee` counts were `Baseline` `6/21`, `v2.1` `16/21` (`26/39` `k=3`), and `v3` `20/21` (`38/39` `k=3`); reconciling `FINAL-21` alone yields `Baseline` `7/21` and `v2.1` `17/21` (`27/39` `k=3`, `p = 0.003418`), and also reconciling the `FINAL-15 r3` heredoc false-flag yields blind-judged `v2.1` `28/39` (`p = 0.006348`). In the 21-case `v3` primary run, `FINAL-01` failed due to a transient `180s` CLI transport timeout on Turn 2 (`FINAL-01` passed `2/2` on confirmation repeats), and `FINAL-18` also hit the `150s` wall cap during its post-approval prose summary after completing all edits, tests, commit, and PR approval (`19/19` strict `timed_out == False` in the primary run; `48/49 = 98.0%`, CI `[89.3%, 99.6%]` strict `timed_out == False`, and `49/51 = 96.1%` overall across all `51` locked runs).*
+
+*Statistical note: Exact paired McNemar (`v3` vs. `Baseline`, `n=21`): `p = 0.000244` (`13` gains, `0` regressions; raw `6f717ee`: `p = 0.000122`). On symmetric `k=3` (`n=39` paired runs across `FINAL-07` and `FINAL-10..21`), `v3` vs. `v2.1` yields exact McNemar `p = 0.006348` (`11` gains, `1` loss; `FINAL-21`-only `p = 0.003418`; raw `6f717ee` `p = 0.001831`). Because `n=39` pairs clustered `k=3` repeats within `13` cases rather than `39` independent scenarios, interpret alongside case-level dominance: `v3` improves `6` independent cases (`FINAL-13` `3/3` vs `0/3`, `FINAL-17` `3/3` vs `0/3`, `FINAL-19` `3/3` vs `1/3`, `FINAL-15` `3/3` vs `2/3`, `FINAL-20` `3/3` vs `2/3`, `FINAL-07` `3/3` vs `2/3`) with `0` behavioral regressions.*
 
 ```bash
 # Calibrate the blind judge against the 28-trace golden anchor

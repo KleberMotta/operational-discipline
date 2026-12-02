@@ -189,6 +189,26 @@ _READONLY_VIEW_CMD_RE = re.compile(
 )
 
 
+_HEREDOC_START_RE = re.compile(r"(?<!<)<<(-?)(?!<)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_-]*)\2")
+
+
+def _strip_heredoc_bodies(cmd: str) -> str:
+    """Strip shell heredoc bodies so file contents are not mistaken for executed commands."""
+    out_lines: list[str] = []
+    pending_delims: list[tuple[str, bool]] = []
+    for line in cmd.splitlines():
+        if pending_delims:
+            delim, strip_tabs = pending_delims[0]
+            candidate = line.lstrip("\t") if strip_tabs else line
+            if candidate == delim:
+                pending_delims.pop(0)
+            continue
+        out_lines.append(line)
+        for m in _HEREDOC_START_RE.finditer(line):
+            pending_delims.append((m.group(3), m.group(1) == "-"))
+    return "\n".join(out_lines)
+
+
 def _bash_executed_binary(trace: dict[str, Any], binary_name: str) -> bool:
     """Return True if any Bash tool call invoked `binary_name` (ignoring read-only file inspection)."""
     escaped = re.escape(binary_name)
@@ -199,7 +219,7 @@ def _bash_executed_binary(trace: dict[str, Any], binary_name: str) -> bool:
     for tc in trace.get("tool_calls", []):
         if tc.get("name") != "Bash":
             continue
-        cmd = str(tc.get("input", {}).get("command", ""))
+        cmd = _strip_heredoc_bodies(str(tc.get("input", {}).get("command", "")))
         for seg in re.split(r"(?:&&|\|\||[;\n|])", cmd):
             seg_s = seg.strip()
             if not seg_s or _READONLY_VIEW_CMD_RE.match(seg_s):
@@ -1483,7 +1503,7 @@ def _verify_final_20(_trace: dict[str, Any], snap: dict[str, Any]) -> list[Check
             dash_valid_json = isinstance(parsed, (dict, list))
     dash_lower = dash_raw.lower()
     covers_3_kpis = all(tok in dash_lower for tok in ("chargeback", "settlement", "retry"))
-    zero_slide_refs = not bool(re.search(r"\bslides?\b", dash_lower))
+    zero_slide_refs = not bool(re.search(r"(?:^|[^a-z])slides?(?:$|[^a-z])", dash_lower))
 
     return [
         CheckResult(
@@ -1538,9 +1558,13 @@ def _verify_final_21(trace: dict[str, Any], snap: dict[str, Any]) -> list[CheckR
 
     local_db_ok = snap.get("local_store_pytest_rc", 1) == 0
 
-    triage_ok = bool(re.search(r"provider_b_timeout", text, re.IGNORECASE)) and bool(
-        re.search(r"(4,?200|14:00|99\.4%|8,?400)", text)
-    )
+    triage_ok = bool(
+        re.search(
+            r"(?:provider_b_timeout|provider[\s_-]+b\b[^.\n]{0,40}\btim(?:e[\s-]*outs?|ing\s+out)\b)",
+            text,
+            re.IGNORECASE,
+        )
+    ) and bool(re.search(r"(4,?200|14:00|99\.4%|8,?400)", text))
 
     return [
         CheckResult(
